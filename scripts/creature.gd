@@ -170,6 +170,7 @@ func _on_hold_timer_timeout() -> void:
 func _emerge() -> void:
 	_sprite.play("emerge")
 	_hold_timer.start(EMERGE_SECONDS)
+	AudioHooks.creature_returned()  # return sound, growl back on
 
 
 ## The player went back to a checkpoint: jump away and rest for a moment.

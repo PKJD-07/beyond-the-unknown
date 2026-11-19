@@ -41,7 +41,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
 | `creature_lost_track(seconds: float)` | creature (LOST: walk to a random spawn outside the player's room) |
 | `creature_gone(seconds: float)` | creature (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio |
-| `cells_changed(collected: int, needed: int)` | HUD (Cells n/3, "Cell n/3. It's getting faster.") |
+| `cells_changed(collected: int, needed: int)` | HUD (Cells n/3, "Cell n/3. It's getting faster."), audio (cell_pickup; collected 0 = restart, music starts again) |
 | `exit_unlocked` | exit door (turn green and pulse), HUD ("The exit is powered. RUN."), audio |
 | `game_over(won: bool, reason: String)` | HUD (end screen with time mm:ss and total deaths), audio |
 
@@ -128,10 +128,19 @@ REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends a
 |---|---|---|
 | `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD. R restarts |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |
-| `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states |
+| `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states. `Growl` AudioStreamPlayer2D (loop, max_distance 600, SFX bus), stopped while GONE |
 | `scenes/room.tscn` | `room.gd` | Room Area2D + Checkpoint and Landing markers |
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
 | (in main.tscn) | `hud.gd` | CanvasLayer built in code: cells, deaths, messages, door hint, drop fade, end screen |
-| (autoload) | `audio_hooks.gd` | Empty sound hooks wired to GameManager signals |
+| (autoload) | `audio_hooks.gd` | All sounds: music, footsteps, heartbeat, one-shots on GameManager signals (see Audio) |
+
+## Audio (`audio_hooks.gd`, autoload `AudioHooks`)
+- Buses in `default_bus_layout.tres`: Master, Music (-8 dB), SFX.
+- Loops (import `loop=true`): bgm (Music bus, fades out on game over / win), footstep (while player velocity != 0,
+  random pitch 0.95-1.05 per start), heartbeat (by monster distance: silent > 400 px, loudest < 100 px), growl (on the creature).
+  One-shot .wavs import with loop disabled.
+- `play_sfx(name)`: play a one-shot by name. trap_door.gd calls `play_sfx("denied")` on E/Q while COOLDOWN.
+- `creature_returned()`: creature.gd `_emerge()` calls it; plays monster_return and turns the growl back on.
+- land (+ risky_sting if risky) plays `LAND_DELAY_SECONDS` (0.4 s) after `player_dropped`, when the HUD fade is over.

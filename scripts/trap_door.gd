@@ -29,7 +29,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameManager.is_over or state != State.READY:
+	if GameManager.is_over:
+		return
+	if state == State.COOLDOWN:
+		_check_denied(event)
+		return
+	if state != State.READY:
 		return
 	if event.is_action_pressed("interact") and player_on():
 		get_viewport().set_input_as_handled()  # no other door reacts to this key
@@ -37,6 +42,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("lure") and player_near():
 		get_viewport().set_input_as_handled()
 		_open()
+
+
+## Sound only: E on this door or Q near it while it cools down plays "denied".
+## Nothing else happens, and the key is not marked as handled.
+func _check_denied(event: InputEvent) -> void:
+	var tried_e := event.is_action_pressed("interact") and player_on()
+	var tried_q := event.is_action_pressed("lure") and player_near()
+	if tried_e or tried_q:
+		AudioHooks.play_sfx("denied")
 
 
 ## True when the player is standing on this door.

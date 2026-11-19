@@ -1,7 +1,8 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/creature.gd" id="1"]
 [ext_resource type="Texture2D" path="res://art/characters/monster_sheet.png" id="2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/monster_growl.ogg" id="3"]
 
 [sub_resource type="AtlasTexture" id="Atlas_idle_0"]
 atlas = ExtResource("2")
@@ -186,3 +187,9 @@ target_desired_distance = 8.0
 [node name="RepathTimer" type="Timer" parent="."]
 wait_time = 0.2
 autostart = true
+
+[node name="Growl" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3")
+autoplay = true
+max_distance = 600.0
+bus = &"SFX"

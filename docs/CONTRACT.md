@@ -22,6 +22,8 @@
    and calls `start_encounter()` on touch. Tune `base_speed` / `speed_per_night` in the Inspector
    (speed = base + (night - 1) * per_night; keep it below the player's speed).
    Art: replace the texture on its `Sprite2D` child.
+   Add a `NavigationRegion2D` covering the floors so it paths around walls through doorways
+   (see `scenes/main.tscn`). Without one it walks straight at the player.
 4. Drop in `scenes/exit_door.tscn` where the exit is. Grey = locked, green = open.
    It calls `player_escaped()` itself, so no extra code is needed.
 5. Example: `dev2_test/test_world.gd`.

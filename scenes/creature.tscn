@@ -38,3 +38,11 @@ shape = SubResource("Shape_touch")
 
 [node name="PauseTimer" type="Timer" parent="."]
 one_shot = true
+
+[node name="NavAgent" type="NavigationAgent2D" parent="."]
+path_desired_distance = 8.0
+target_desired_distance = 8.0
+
+[node name="RepathTimer" type="Timer" parent="."]
+wait_time = 0.2
+autostart = true

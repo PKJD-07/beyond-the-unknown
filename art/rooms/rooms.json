@@ -1,0 +1,96 @@
+{
+ "crew_quarters": {
+  "size": [
+   512,
+   256
+  ],
+  "door_side": "bottom",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "medical_bay": {
+  "size": [
+   512,
+   256
+  ],
+  "door_side": "bottom",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "security_room": {
+  "size": [
+   512,
+   256
+  ],
+  "door_side": "bottom",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "storage_room": {
+  "size": [
+   512,
+   256
+  ],
+  "door_side": "bottom",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "escape_pod": {
+  "size": [
+   512,
+   256
+  ],
+  "door_side": "top",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "control_room": {
+  "size": [
+   512,
+   320
+  ],
+  "door_side": "top",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "laboratory": {
+  "size": [
+   512,
+   320
+  ],
+  "door_side": "top",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "engine_room": {
+  "size": [
+   512,
+   320
+  ],
+  "door_side": "top",
+  "door_x": [
+   216,
+   294
+  ]
+ },
+ "_notes": {
+  "units": "pixels, room image top-left = (0,0)",
+  "wall_thickness_approx": 24,
+  "doorway_width": 78,
+  "scale": "use images at 1:1, texture filter Nearest"
+ }
+}

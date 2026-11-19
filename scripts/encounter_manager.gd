@@ -70,6 +70,7 @@ var in_encounter := false
 var awaiting_close := false
 var is_over := false
 var _escape_announced := false
+var mind_locked := false  # true after force_mind(): nights no longer change the mind
 
 
 func _ready() -> void:
@@ -88,6 +89,7 @@ func start_new_game(forced_strategy: int = -1) -> void:
 	awaiting_close = false
 	is_over = false
 	_escape_announced = false
+	mind_locked = false
 	stats_changed.emit(health, oxygen, fragments)
 
 
@@ -152,7 +154,9 @@ func finish_encounter() -> void:
 	# A new night: the creature's mind changes. The player must re-learn it.
 	if encounter_count % ENCOUNTERS_PER_NIGHT == 0:
 		night += 1
-		brain.change_mind()
+		# A forced (demo) mind stays put; the banner and signal still fire.
+		if not mind_locked:
+			brain.change_mind()
 		creature_changed_mind.emit(night)
 
 
@@ -190,6 +194,7 @@ func force_mind(strategy: int) -> void:
 	if not demo_mode:
 		return
 	brain.strategy = strategy
+	mind_locked = true
 
 
 ## F9 works in any scene because this autoload is always in the tree.

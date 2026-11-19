@@ -1,22 +1,23 @@
 extends Area2D
-## Exit door. Grey = locked. Turns green and pulses once all power cells
-## are collected (GameManager.exit_unlocked). Walking in then wins the game.
+## Exit hatch on the escape pod. Red lights = locked. Switches to the green-light
+## picture and pulses once all power cells are collected (GameManager.exit_unlocked).
+## Walking in then wins the game.
 
-const LOCKED_COLOR := Color.DIM_GRAY
-const UNLOCKED_COLOR := Color(0.2, 0.9, 0.3)  # green
-const PULSE_SECONDS := 0.5                     # half of one pulse (dim, then bright)
+const LOCKED_TEXTURE := preload("res://art/objects/exit_locked.png")      # red lights
+const UNLOCKED_TEXTURE := preload("res://art/objects/exit_unlocked.png")  # green lights
+const PULSE_SECONDS := 0.5  # half of one pulse (dim, then bright)
 
-@onready var _look: ColorRect = $Look
+@onready var _look: Sprite2D = $Look  # 96x96 hatch picture
 
 
 func _ready() -> void:
-	_look.color = LOCKED_COLOR
+	_look.texture = LOCKED_TEXTURE
 	body_entered.connect(_on_body_entered)
 	GameManager.exit_unlocked.connect(_on_exit_unlocked)
 
 
 func _on_exit_unlocked() -> void:
-	_look.color = UNLOCKED_COLOR
+	_look.texture = UNLOCKED_TEXTURE
 	# Loop forever: fade to half and back, so the player notices it.
 	var tween := create_tween().set_loops()
 	tween.tween_property(_look, "modulate:a", 0.5, PULSE_SECONDS)

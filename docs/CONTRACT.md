@@ -21,7 +21,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
 | `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
 | `creature_entered_room(room)` | room.gd, monster entered | Set `creature_room` |
-| `kill_player()` | creature.gd on touch | +1 death in `current_room`; 3 = game over, else respawn |
+| `kill_player()` | creature.gd, `CREATURE_ROAR_SECONDS` after touch | +1 death in `current_room`; 3 = game over, else respawn |
 | `collect_cell()` | power_cell.gd | +1 cell, emits `cells_changed`; at 3 emits `exit_unlocked`. Cells are kept on death, reset only by `start_new_game()` |
 | `can_exit() -> bool` | exit_door.gd | True when `cells >= CELLS_TO_EXIT` |
 | `player_escaped()` | exit_door.gd | Win if `can_exit()` |
@@ -37,7 +37,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 |---|---|
 | `checkpoint_saved(room_name: String)` | HUD (flash "Checkpoint") |
 | `player_died(deaths_here: int)` | HUD, audio |
-| `player_respawned(position: Vector2)` | player (teleport), creature (move to a far spawn) |
+| `player_respawned(position: Vector2)` | player (teleport after the die animation), creature (move to a far spawn) |
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
 | `creature_lost_track(seconds: float)` | creature (LOST: walk to a random spawn outside the player's room) |
 | `creature_gone(seconds: float)` | creature (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio |
@@ -60,26 +60,45 @@ Scenes only call its functions and listen to its signals. It has no visuals.
   (inside the room area, away from the room's creature spawn). The area is 16 px smaller
   than the floor on each side, so the player never touches two rooms at once in a doorway.
   The room's node name is its room id (shown in the HUD). The Main Corridor uses the same
-  room.tscn with its CollisionShape2D overridden to 1616x88.
+  room.tscn with its CollisionShape2D overridden to 2016x96.
 
 ## Level layout (main.tscn, "Deck 04")
-Two rows of four 400x300 rooms with a 120 px Main Corridor between them (9 rooms total).
-- Top, left to right: Crew Quarters, Medical Bay, Security Room, Storage Room.
-- Bottom, left to right: Escape Pod, Control Room, Laboratory, Engine Room.
-- Each room has one 80 px doorway in the middle of the wall facing the corridor.
-- Player starts in Crew Quarters, monster in Laboratory, exit on the Escape Pod's bottom wall.
-- One trap door per room (9). One `creature_spawn` per room (centre), plus 2 more at the
-  corridor's 1/4 and 3/4 points (11 total).
-- Props: StaticBody2D on layer 2 (ColorRect + Label), under `Navigation/Props`.
-- `Walls` and `Props` are children of the `Navigation` NavigationRegion2D, so after moving
-  any of them: select `Navigation` and press Bake NavigationPolygon (agent_radius 18).
+Room art v2 (art/rooms/ROOMS.md, rooms.json), used 1:1 with Nearest filtering.
+- Top row (512x256, door at the bottom), left to right: Crew Quarters, Medical Bay, Security Room, Storage Room.
+- Bottom row (door at the top): Escape Pod (512x256), Control Room, Laboratory, Engine Room (512x320).
+- Main Corridor: 128 px tall (y -64..64), full width x -1024..1024. Rooms sit side by side, walls touching (no gap).
+  Room x: -1024, -512, 0, 512. Camera limits: x -1024..1024, y -320..384.
+- `Backdrop` is solid black and fills everything outside the rooms and corridor (e.g. below the Escape Pod).
+- Every doorway is x 216-294 of its image (78 px), opening straight onto the corridor.
+- `Backgrounds`: one Sprite2D per room. `Backdrop` is a black ColorRect (also the project clear colour).
+  `CorridorFloor` is a TextureRect tiling `corridor_floor_tile.png` (64x64) over the corridor.
+  `CorridorEndLeft/Right` are Sprite2Ds (30x128) at x -1009 / 1009, flush inside the corridor ends.
+- `Navigation/Walls`: 24 px colliders on each room's outer walls; the door-side walls are the
+  `CorridorTop/Bottom1-5` segments, open at each doorway; `CorridorEndWest/East` (30x128, x ±1009)
+  sit under the end-wall sprites and close the ends.
+  Doorways (world x): -808..-730, -296..-218, 216..294, 728..806.
+- `Navigation/Props`: rectangle StaticBody2D (layer 2), named `<Room><Object>`, a bit smaller than the
+  drawn object (mostly its bottom part) so you can walk close.
+- Markers (trap door, cell, Landing, Checkpoint, creature_spawn) are on open floor: at least 40 px from
+  any prop collider, 48 px from the doorway, 40 px from walls.
+- Room Area2D: each room overrides its shape to the walkable floor minus 16 px per side; the room node
+  sits at the floor centre.
+- `Actors` (y_sort_enabled) holds Player and Creature, so they sort by feet position; it comes after
+  trap doors, cells and the exit, so both draw above floor items (HUD is a CanvasLayer on top).
+- Player starts in Crew Quarters, monster at the Laboratory spawn, exit on the Escape Pod hatch
+  (the hatch's lower half is a collider). Cells: Medical Bay, Storage Room, Engine Room.
+- One trap door per room (9). One `creature_spawn` per room, plus 3 in the corridor (11 total).
+- Landing and respawn go through the player's free-spot ring search (`FREE_SPOT_STEP`,
+  `FREE_SPOT_RINGS`), so the player never lands inside a collider.
+- `Walls` and `Props` are children of the `Navigation` NavigationRegion2D. Its outlines are every room
+  image plus the corridor; after moving any collider, select `Navigation` and Bake (agent_radius 18).
 - `power_cell`: every power cell pickup (added by power_cell.gd). One each in Medical Bay, Storage Room and Engine Room.
 - `trap_door`: every trap door (added by trap_door.gd). GameManager picks the risky ones
   when main.tscn is ready; the HUD reads them for the hint.
 
 ## Trap door (`trap_door.gd`, `class_name TrapDoor`)
-States `READY` (dark brown), `OPEN` (black, red edge), `COOLDOWN` (grey). Colours are
-constants at the top of the script for Art to swap.
+States `READY` (trapdoor_ready.png), `OPEN` (trapdoor_open.png), `COOLDOWN` (trapdoor_cooldown.png).
+Sprite2D `Look` swaps texture by state; textures are constants at the top of the script.
 - E while standing on a READY door: `drop_player(self)`, then COOLDOWN.
 - Q within 48 px of a READY door: OPEN for `LURE_OPEN_SECONDS`, then COOLDOWN.
 - OPEN + monster touches it: `creature_fell()`, COOLDOWN. OPEN + player walks on: drop, COOLDOWN.
@@ -88,7 +107,15 @@ constants at the top of the script for Art to swap.
 
 ## Creature states (`creature.gd`)
 `CHASE` follow the player · `REST` faded and harmless (after respawn or after a fall) ·
-`LOST` walk to a spawn · `GONE` hidden, collisions off.
+`LOST` walk to a spawn · `GONE` hidden, collisions off (fall animation plays, then the sprite hides) ·
+`CATCH` touched the player: stands still and roars `CREATURE_ROAR_SECONDS`, then `kill_player()`.
+If the player drops through a door or the monster falls in during the roar, there is no kill.
+Sprite: AnimatedSprite2D `Sprite` (monster_sheet.png, scale 1.3: idle frame about 96 px), anchored at the base of the body
+(position y 18, offset y -76) so it grows from the feet. Body collider: circle radius 18 (= nav agent_radius).
+CHASE/LOST: `idle` at 4 fps with a 4 px bob (1.5 Hz) and a 4 % scale pulse; `move` instead once 2+ cells are collected;
+`roar` when the player is within 90 px. Faces the player (roar frame faces right, the others left).
+REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends and when it returns from GONE, `fall` on GONE.
+`Shadow` (black 50 % oval, 70x18) stays on the floor; `Sprite/Eyes` is a soft red PointLight2D at the head.
 
 ## Collision layers
 1 player, 2 walls, 3 monster, 4 pickups/doors. Rooms and trap doors mask 1 + 3.
@@ -100,11 +127,11 @@ constants at the top of the script for Art to swap.
 | Scene | Script | Purpose |
 |---|---|---|
 | `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD. R restarts |
-| `scenes/player.tscn` | `player.gd` | Top-down movement, camera, teleports on respawn/drop |
+| `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |
 | `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states |
 | `scenes/room.tscn` | `room.gd` | Room Area2D + Checkpoint and Landing markers |
-| `scenes/trap_door.tscn` | `trap_door.gd` | 32x32 Area2D: E drop, Q lure, cooldown, ready/open/cooldown look. One per room in main.tscn |
-| `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 yellow pulsing Area2D. Player touch: `collect_cell()`, pop, free |
-| `scenes/exit_door.tscn` | `exit_door.gd` | Locked grey / open green, win on enter |
+| `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
+| `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
+| `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
 | (in main.tscn) | `hud.gd` | CanvasLayer built in code: cells, deaths, messages, door hint, drop fade, end screen |
 | (autoload) | `audio_hooks.gd` | Empty sound hooks wired to GameManager signals |

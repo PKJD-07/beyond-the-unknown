@@ -9,18 +9,16 @@ extends Area2D
 
 enum State { READY, OPEN, COOLDOWN }
 
-# Placeholder colours. Art can swap these (or replace Look with a sprite).
-const READY_COLOR := Color(0.36, 0.22, 0.12)     # dark brown
-const OPEN_COLOR := Color.BLACK
-const OPEN_EDGE_COLOR := Color(0.85, 0.1, 0.1)   # red edge = danger
-const COOLDOWN_COLOR := Color(0.45, 0.45, 0.45)  # grey
+# One 64x64 picture per state. All three share the same frame, so they swap in place.
+const READY_TEXTURE := preload("res://art/objects/trapdoor_ready.png")        # green light
+const OPEN_TEXTURE := preload("res://art/objects/trapdoor_open.png")          # red light, pit
+const COOLDOWN_TEXTURE := preload("res://art/objects/trapdoor_cooldown.png")  # orange light, lock
 const NEAR_DISTANCE := 48.0  # Q works and the hint shows within this many px
 
 var state := State.READY
 
-@onready var _edge: ColorRect = $Edge  # 32x32, behind Look, shows as a 2 px border
-@onready var _look: ColorRect = $Look  # 28x28 inside
-@onready var _timer: Timer = $Timer    # ends OPEN and COOLDOWN
+@onready var _look: Sprite2D = $Look  # the door picture, centred on the Area2D
+@onready var _timer: Timer = $Timer   # ends OPEN and COOLDOWN
 
 
 func _ready() -> void:
@@ -112,11 +110,8 @@ func _set_state(new_state: State) -> void:
 
 func _update_look() -> void:
 	if state == State.READY:
-		_look.color = READY_COLOR
-		_edge.color = READY_COLOR
+		_look.texture = READY_TEXTURE
 	elif state == State.OPEN:
-		_look.color = OPEN_COLOR
-		_edge.color = OPEN_EDGE_COLOR
+		_look.texture = OPEN_TEXTURE
 	else:
-		_look.color = COOLDOWN_COLOR
-		_edge.color = COOLDOWN_COLOR
+		_look.texture = COOLDOWN_TEXTURE

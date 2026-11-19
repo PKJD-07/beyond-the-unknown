@@ -11,7 +11,7 @@ const POP_SCALE := 2.5       # how big the pop gets while it fades out
 var _taken := false          # true once picked up, so it can't count twice
 var _pulse: Tween
 
-@onready var _look: Node2D = $Look  # holds the glow and the core
+@onready var _look: Node2D = $Look  # holds the soft yellow glow and the cell sprite
 
 
 func _ready() -> void:

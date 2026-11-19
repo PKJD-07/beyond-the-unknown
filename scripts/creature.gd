@@ -6,16 +6,30 @@ extends CharacterBody2D
 ##          or after coming back from a fall)
 ##   LOST   lost track (player dropped through a door): walk to a random spawn
 ##   GONE   fell into a trap door: hidden, no collisions
+##   CATCH  touched the player: stands still and roars, then kills
 ## Needs: player in group "player", Marker2Ds in group "creature_spawn".
 ## Uses the level's NavigationRegion2D to path around walls. With no
 ## navigation in the level, it falls back to walking straight at its goal.
 
-enum State { CHASE, REST, LOST, GONE }
+enum State { CHASE, REST, LOST, GONE, CATCH }
 
 const ARRIVE_DISTANCE := 8.0  # LOST: close enough to the spawn, stop walking
+const EMERGE_SECONDS := 0.4   # how long the emerge frame shows
+# Visuals only (no effect on gameplay):
+const BOB_PIXELS := 4.0       # chasing: the body floats up this far and back
+const BOB_HZ := 1.5           # bobs per second
+const PULSE := 0.04           # chasing: the body grows up to 4 % at the top of the bob
+const ROAR_DISTANCE := 90.0   # player this close: show the roar frame
+const DASH_CELLS := 2         # from this many cells (faster monster): show "move"
+const REST_ANIM_SPEED := 0.75 # idle runs at 4 fps; resting plays it at 3 fps
 
 var _state := State.CHASE
+var _bob_time := 0.0                # seconds of bobbing so far
+var _sprite_y := 0.0                # sprite's y in the scene (base of the body)
+var _sprite_scale := Vector2.ONE    # sprite's scale in the scene
 
+@onready var _sprite: AnimatedSprite2D = $Sprite
+@onready var _hold_timer: Timer = $HoldTimer  # roar / emerge frame time
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
 @onready var _touch: Area2D = $Touch
 @onready var _state_timer: Timer = $PauseTimer  # ends REST, LOST and GONE
@@ -28,14 +42,62 @@ func _ready() -> void:
 	_state_timer.timeout.connect(_on_state_timer_timeout)
 	_repath_timer.timeout.connect(_update_target)
 	_touch.body_entered.connect(_on_touch_body_entered)
+	_hold_timer.timeout.connect(_on_hold_timer_timeout)
+	_sprite.animation_finished.connect(_on_sprite_animation_finished)
+	_sprite_y = _sprite.position.y
+	_sprite_scale = _sprite.scale
 	GameManager.player_respawned.connect(_on_player_respawned)
 	GameManager.creature_lost_track.connect(_on_lost_track)
 	GameManager.creature_gone.connect(_on_gone)
 
 
+## Visuals only: pick the animation, face the player, bob while hunting.
+func _process(delta: float) -> void:
+	if _state == State.GONE:
+		return  # the fall animation is playing
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player != null:
+		_face(player)
+	_bob(delta)
+	if _state == State.CATCH or not _hold_timer.is_stopped():
+		return  # catch roar or emerge frame is showing
+	_sprite.speed_scale = 1.0
+	if _state == State.REST:
+		_sprite.speed_scale = REST_ANIM_SPEED
+		_sprite.play("idle")
+	elif player != null and global_position.distance_to(player.global_position) < ROAR_DISTANCE:
+		_sprite.play("roar")  # about to catch: the scary frame
+	elif GameManager.cells >= DASH_CELLS:
+		_sprite.play("move")  # fast monster: dash look
+	else:
+		_sprite.play("idle")  # CHASE and LOST: floating blob
+
+
+## Turn toward the player. Most frames face left; the roar frame faces right.
+func _face(player: Node2D) -> void:
+	var player_is_right := player.global_position.x > global_position.x
+	if _sprite.animation == "roar":
+		_sprite.flip_h = not player_is_right
+	else:
+		_sprite.flip_h = player_is_right
+
+
+## CHASE / LOST: float up and down with a small pulse. The sprite grows from
+## its base, so the feet and the shadow stay on the floor. Otherwise stand still.
+func _bob(delta: float) -> void:
+	if _state == State.CHASE or _state == State.LOST:
+		_bob_time += delta
+		var wave := 0.5 + 0.5 * sin(_bob_time * TAU * BOB_HZ)  # 0 to 1
+		_sprite.position.y = _sprite_y - wave * BOB_PIXELS
+		_sprite.scale = _sprite_scale * (1.0 + wave * PULSE)
+	else:
+		_sprite.position.y = _sprite_y
+		_sprite.scale = _sprite_scale
+
+
 func _physics_process(_delta: float) -> void:
-	# Stand still while resting, gone, or after the game ends.
-	if GameManager.is_over or _state == State.REST or _state == State.GONE:
+	# Stand still while resting, gone, roaring, or after the game ends.
+	if GameManager.is_over or _state == State.REST or _state == State.GONE or _state == State.CATCH:
 		velocity = Vector2.ZERO
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
@@ -79,10 +141,35 @@ func current_speed() -> float:
 
 
 func _on_touch_body_entered(body: Node2D) -> void:
-	if GameManager.is_over or _state == State.REST or _state == State.GONE:
+	if GameManager.is_over:
 		return
+	if _state != State.CHASE and _state != State.LOST:
+		return  # only a chasing or lost monster can catch
 	if body.is_in_group("player"):
+		_catch()
+
+
+## Caught the player: stop and roar, the kill comes when HoldTimer ends.
+func _catch() -> void:
+	_state = State.CATCH
+	velocity = Vector2.ZERO
+	_sprite.play("roar")
+	_hold_timer.start(GameManager.CREATURE_ROAR_SECONDS)
+
+
+## Roar over: kill the player. Emerge over: nothing to do, _process
+## switches back to idle / move by itself.
+## If the player escaped during the roar (dropped through a door, or we
+## fell in), the state is no longer CATCH and there is no kill.
+func _on_hold_timer_timeout() -> void:
+	if _state == State.CATCH:
 		GameManager.kill_player()
+
+
+## Show the emerge frame for a moment (after resting or falling).
+func _emerge() -> void:
+	_sprite.play("emerge")
+	_hold_timer.start(EMERGE_SECONDS)
 
 
 ## The player went back to a checkpoint: jump away and rest for a moment.
@@ -106,7 +193,17 @@ func _on_lost_track(seconds: float) -> void:
 func _on_gone(seconds: float) -> void:
 	_state = State.GONE
 	_set_hidden(true)
+	visible = true  # stay visible until the fall animation ends
+	_hold_timer.stop()  # cancels a roar: no kill
+	_sprite.speed_scale = 1.0  # fall always at 8 fps
+	_sprite.play("fall")
 	_state_timer.start(seconds)
+
+
+## The fall animation ended: now hide the sprite.
+func _on_sprite_animation_finished() -> void:
+	if _state == State.GONE and _sprite.animation == "fall":
+		visible = false
 
 
 ## REST and LOST end: chase again. GONE ends: come back away from the player, then rest.
@@ -115,8 +212,12 @@ func _on_state_timer_timeout() -> void:
 		_set_hidden(false)
 		global_position = _random_spawn_outside_player_room()
 		_rest(GameManager.CREATURE_RETURN_WAIT_SECONDS)
-	else:
+		_emerge()
+	elif _state == State.REST:
 		_start_chase()
+		_emerge()
+	else:
+		_start_chase()  # LOST ends
 
 
 func _rest(seconds: float) -> void:

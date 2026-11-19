@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/room.gd" id="1"]
 
 [sub_resource type="RectangleShape2D" id="Shape_room"]
-size = Vector2(368, 268)
+size = Vector2(408, 460)
 
 [node name="Room" type="Area2D"]
 collision_layer = 0

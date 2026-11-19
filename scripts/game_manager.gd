@@ -24,6 +24,9 @@ const LOST_TRACK_SECONDS := 4.0      # monster wanders after a normal drop
 const LURE_OPEN_SECONDS := 5.0       # Q keeps a door open this long
 const CREATURE_GONE_SECONDS := 6.0   # monster is gone after falling in
 const CREATURE_RETURN_WAIT_SECONDS := 3.0  # then it waits this long before chasing
+const CREATURE_ROAR_SECONDS := 0.4   # monster roars this long after a catch, then the kill
+const FREE_SPOT_STEP := 16.0        # landing/respawn search: distance between rings
+const FREE_SPOT_RINGS := 6          # ...and how many rings to try around the marker
 const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
 const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 

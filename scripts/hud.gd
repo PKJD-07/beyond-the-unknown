@@ -58,6 +58,7 @@ func _ready() -> void:
 	GameManager.creature_gone.connect(_on_creature_gone)
 	GameManager.cells_changed.connect(_on_cells_changed)
 	GameManager.exit_unlocked.connect(_on_exit_unlocked)
+	GameManager.second_creature_woke.connect(_on_second_creature_woke)
 	GameManager.game_over.connect(_on_game_over)
 	_refresh_status()
 
@@ -321,7 +322,7 @@ func _on_player_dropped(_position: Vector2, risky: bool) -> void:
 		_show_message("You fell into the unknown...")
 
 
-func _on_creature_gone(_seconds: float) -> void:
+func _on_creature_gone(_creature: Creature, _seconds: float) -> void:
 	_show_message("It fell!")
 
 
@@ -336,6 +337,11 @@ func _on_cells_changed(collected: int, needed: int) -> void:
 	_refresh_status()
 	if collected > 0:  # 0 = new game, nothing picked up
 		_show_message("Cell %d/%d. It's getting faster." % [collected, needed])
+
+
+## Queued right after the "Cell 2/3" message.
+func _on_second_creature_woke() -> void:
+	_show_message("Something else is awake...")
 
 
 ## Queued right after the last cell's message, so it shows next.

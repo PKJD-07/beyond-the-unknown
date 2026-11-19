@@ -1,6 +1,6 @@
 extends Area2D
-## One room of the station. Tells GameManager when the player or the
-## monster walks in. Child Marker2D "Checkpoint" is the respawn point,
+## One room of the station. Tells GameManager when the player walks in,
+## and tells a monster which room it is in. Child Marker2D "Checkpoint" is the respawn point,
 ## child Marker2D "Landing" is where trap doors drop the player.
 ## The area is smaller than the floor, so the player can never touch
 ## two rooms at once while standing in a doorway.
@@ -14,8 +14,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		GameManager.enter_room(self)
-	elif body.is_in_group("creature"):
-		GameManager.creature_entered_room(self)
+	elif body is Creature:
+		(body as Creature).room = self  # each monster remembers its own room
 
 
 ## Where the player respawns in this room.

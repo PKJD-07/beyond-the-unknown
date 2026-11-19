@@ -9,8 +9,8 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 - `cells: int` power cells collected
 - `is_over: bool` true after win or game over (player and monster freeze)
 - `checkpoint: Vector2` where the player respawns
-- `current_room: Node` room the player is in; `creature_room: Node` room the monster is in
-- `risky_doors: Array[Node]` trap doors that drop the player into the monster's room (secret)
+- `current_room: Node` room the player is in (each monster keeps its own `room`, set by room.gd)
+- `risky_doors: Array[Node]` trap doors that drop the player into the nearest monster's room (secret)
 - `lives: int` lives left, starts at `STARTING_LIVES` (HUD skulls); 0 = game over
 - `total_deaths: int` all deaths this run (win/lose screen)
 - Session state, never reset by `start_new_game()` / `start_run()`: `run_count: int` (runs started, `start_run` adds 1),
@@ -27,13 +27,13 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `go_to_title()` | end screens and pause menu Title | Unpause, change scene to `TITLE_SCENE` |
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
 | `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
-| `creature_entered_room(room)` | room.gd, monster entered | Set `creature_room` |
-| `kill_player()` | creature.gd, `CREATURE_ROAR_SECONDS` after touch | `lives -= 1`, `total_deaths += 1`, emits `player_died(lives)`; 0 lives = game over ("It caught you 3 times."), else respawn at `checkpoint` |
-| `collect_cell()` | power_cell.gd | +1 cell, emits `cells_changed`; at 3 emits `exit_unlocked`. Cells are kept on death, reset only by `start_new_game()` |
+| `kill_player()` | creature.gd (any monster), `CREATURE_ROAR_SECONDS` after touch | `lives -= 1`, `total_deaths += 1`, emits `player_died(lives)`; 0 lives = game over ("It caught you 3 times."), else respawn at `checkpoint` |
+| `collect_cell()` | power_cell.gd | +1 cell, emits `cells_changed`; at `SECOND_CREATURE_AT_CELLS` emits `second_creature_woke`; at 3 emits `exit_unlocked`. Cells are kept on death, reset only by `start_new_game()` |
 | `can_exit() -> bool` | exit_door.gd | True when `cells >= CELLS_TO_EXIT` |
 | `player_escaped()` | exit_door.gd | Win if `can_exit()` |
-| `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, checkpoint at that room's Checkpoint marker (corridor too), `player_dropped(landing, false)`, `creature_lost_track`. Risky: monster's room, `player_dropped(landing, true)`, no lost track. A risky door with the monster in the player's own room acts as normal (never lands you in the same room) |
-| `creature_fell()` | trap_door.gd, monster walked on an open door | Emit `creature_gone(CREATURE_GONE_SECONDS)` |
+| `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, checkpoint at that room's Checkpoint marker (corridor too), `player_dropped(landing, false)`, `creature_lost_track` (every monster). Risky: room of the monster nearest to the player (`nearest_creature`), `player_dropped(landing, true)`, no lost track. A risky door with that monster in the player's own room acts as normal (never lands you in the same room) |
+| `creature_fell(creature)` | trap_door.gd, a monster walked on an open door | Emit `creature_gone(creature, CREATURE_GONE_SECONDS)`; only that monster falls |
+| `nearest_creature(point) -> Creature` | drop_player (risky), AudioHooks heartbeat | Closest monster in group `creature` that `is_active()` (not GONE), or null |
 | `creature_speed_bonus() -> float` | creature.gd (`CREATURE_BASE_SPEED + bonus`) | `cells * CREATURE_SPEED_PER_CELL` |
 | `play_time_seconds() -> int` | `play_time_text()` | Whole seconds of `play_time` |
 | `play_time_text() -> String` | HUD timer, game over / win screens | Run time as "mm:ss" |
@@ -44,11 +44,12 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 |---|---|
 | `checkpoint_saved(room_name: String)` | HUD (flash "Checkpoint") |
 | `player_died(lives_left: int)` | HUD (red flash "IT FOUND YOU", "Lives left: n"), player (die animation), audio |
-| `player_respawned(position: Vector2)` | player (teleport after the die animation), creature (move to a far spawn) |
+| `player_respawned(position: Vector2)` | player (teleport after the die animation), every creature (move to a spawn outside the player's room, away from other monsters, rest `RESPAWN_WAIT_SECONDS`) |
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
-| `creature_lost_track(seconds: float)` | creature (LOST: walk to a random spawn outside the player's room) |
-| `creature_gone(seconds: float)` | creature (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio |
+| `creature_lost_track(seconds: float)` | every creature (LOST: walk to a random spawn outside the player's room) |
+| `creature_gone(creature: Creature, seconds: float)` | that creature only (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio (stops that creature's growl) |
 | `cells_changed(collected: int, needed: int)` | HUD (Cells n/3, "Cell n/3. It's getting faster."), audio (cell_pickup; collected 0 = restart, music starts again) |
+| `second_creature_woke` | main.gd (deferred: spawns a second creature.tscn in `Actors` at the `creature_spawn` farthest from the player, `speed_factor = SECOND_CREATURE_SPEED_FACTOR`, `wake(SECOND_CREATURE_WAIT_SECONDS)`), HUD ("Something else is awake...") |
 | `exit_unlocked` | exit door (turn green and pulse), HUD ("The exit is powered. RUN."), audio |
 | `game_over(won: bool, reason: String)` | game_over_screen (lost) or win_screen (won), HUD (clears the message), audio |
 
@@ -57,13 +58,16 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 `CELLS_TO_EXIT = 3`, `STARTING_LIVES = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
 `LOST_TRACK_SECONDS = 4.0`, `LURE_OPEN_SECONDS = 5.0`, `CREATURE_GONE_SECONDS = 6.0`,
 `CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1),
-`TUTORIAL_DOOR_DISTANCE = 80.0`, `CELL_HINT_SECONDS = 3.0`.
+`TUTORIAL_DOOR_DISTANCE = 80.0`, `CELL_HINT_SECONDS = 3.0`,
+`SECOND_CREATURE_AT_CELLS = 2`, `SECOND_CREATURE_SPEED_FACTOR = 0.9`, `SECOND_CREATURE_WAIT_SECONDS = 3.0`,
+`CREATURE_SEPARATION_DISTANCE = 64.0`, `CREATURE_SEPARATION_PUSH = 0.6`, `CREATURE_SPAWN_APART = 200.0`.
 Debug: `DEMO_MODE = true` enables debug keys (F8). Set it to false before submitting.
 Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/main.tscn"`.
 
 ## Groups
 - `player`: the player body. Monster, doors, cells and exit find it by this group.
-- `creature`: the monster body (added by creature.gd). Rooms track it by this group.
+- `creature`: every monster body (added by creature.gd, `class_name Creature`). One in main.tscn, a second one spawned by main.gd
+  at `SECOND_CREATURE_AT_CELLS`. Restart reloads main.tscn, so the second one is gone. All code works with any number of monsters.
 - `creature_spawn`: Marker2Ds where the monster reappears (respawn, after falling in).
 - `room`: one Area2D per room (`room.gd`). Child `Marker2D` named `Checkpoint` is the
   respawn point; child `Marker2D` named `Landing` is where trap doors drop the player
@@ -116,7 +120,11 @@ Sprite2D `Look` swaps texture by state; textures are constants at the top of the
 - `player_on()`, `player_near()`, `hint_text()` are used by the HUD. `hint_text()`: READY "[E] Drop   [Q] Lure" (the HUD shows key images instead),
   COOLDOWN "Cooling down... n" (whole seconds left), OPEN "" (no hint).
 
-## Creature states (`creature.gd`)
+## Creature states (`creature.gd`, `class_name Creature`)
+Per monster: `room: Node` (room.gd sets it), `speed_factor: float` (1.0; 0.9 on the second), `is_active()` (false while GONE),
+`wake(seconds)` (REST + emerge; used for the second monster), `current_speed()` = (base + cell bonus) x `speed_factor`.
+Separation: a monster within `CREATURE_SEPARATION_DISTANCE` of another active one adds a push away from it
+(x `CREATURE_SEPARATION_PUSH`) to its walk direction, so two monsters don't stack on one path.
 `CHASE` follow the player · `REST` faded and harmless (after respawn or after a fall) ·
 `LOST` walk to a spawn · `GONE` hidden, collisions off (fall animation plays, then the sprite hides) ·
 `CATCH` touched the player: stands still and roars `CREATURE_ROAR_SECONDS`, then `kill_player()`.
@@ -176,11 +184,12 @@ Theme: `scenes/ui_theme.tres` (buttons dark with a red border, PanelContainer da
 ## Audio (`audio_hooks.gd`, autoload `AudioHooks`)
 - Buses in `default_bus_layout.tres`: Master, Music (-8 dB), SFX.
 - Loops (import `loop=true`): bgm (Music bus, fades out on game over / win), footstep (while player velocity != 0,
-  random pitch 0.95-1.05 per start), heartbeat (by monster distance: silent > 400 px, loudest < 100 px), growl (on the creature).
+  random pitch 0.95-1.05 per start), heartbeat (by nearest monster distance: silent > 400 px, loudest < 100 px), growl (on the creature).
   One-shot .wavs import with loop disabled.
 - `ensure_music()`: title screen; starts bgm if stopped or fading out, otherwise leaves it playing.
   Note: `start_new_game()` emits `cells_changed(0)`, so Start restarts bgm from the beginning.
 - AudioHooks is pausable, so all sounds pause with the pause menu.
 - `play_sfx(name)`: play a one-shot by name. trap_door.gd calls `play_sfx("denied")` on E/Q while COOLDOWN.
-- `creature_returned()`: creature.gd `_emerge()` calls it; plays monster_return and turns the growl back on.
+- `creature_returned(creature)`: creature.gd `_emerge()` calls it; plays monster_return and turns that creature's growl back on.
+- Heartbeat uses `GameManager.nearest_creature()` (monsters that fell in don't count).
 - land (+ risky_sting if risky) plays `LAND_DELAY_SECONDS` (0.4 s) after `player_dropped`, when the HUD fade is over.

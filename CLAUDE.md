@@ -24,6 +24,7 @@ I am **Dev 2** and I own ALL code, scenes and project.godot. Architecture and AP
 - Keep `docs/CONTRACT.md` up to date when the GameManager API, groups or scenes change.
 - Never run git commit, git push or any git command that changes history.
   I commit manually (style: `dev2: <what changed>`). You may run git status and git diff.
+- Only run git status, git diff and git log. Never run git stash, checkout, reset, restore, commit or push.
 
 ## Check your work (run after every change)
 `godot` is not on PATH; use the full path:

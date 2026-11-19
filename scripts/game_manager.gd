@@ -8,9 +8,10 @@ signal player_died(lives_left: int)
 signal player_respawned(position: Vector2)
 signal player_dropped(position: Vector2, risky: bool)
 signal creature_lost_track(seconds: float)
-signal creature_gone(seconds: float)
+signal creature_gone(creature: Creature, seconds: float)  # only that monster falls
 signal cells_changed(collected: int, needed: int)
 signal exit_unlocked
+signal second_creature_woke  # main.gd spawns the second monster
 signal game_over(won: bool, reason: String)
 
 # ---- Balance numbers ----
@@ -31,6 +32,12 @@ const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
 const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 const TUTORIAL_DOOR_DISTANCE := 80.0  # trap door tutorial opens this close to a door (first run)
 const CELL_HINT_SECONDS := 3.0       # "Power cell" hint stays this long (first run)
+const SECOND_CREATURE_AT_CELLS := 2  # a second monster wakes when this many cells are collected
+const SECOND_CREATURE_SPEED_FACTOR := 0.9  # the second monster is 10 % slower
+const SECOND_CREATURE_WAIT_SECONDS := 3.0  # it waits this long before its first chase
+const CREATURE_SEPARATION_DISTANCE := 64.0  # two monsters closer than this push apart
+const CREATURE_SEPARATION_PUSH := 0.6  # how strong that push is (1 = as strong as the chase)
+const CREATURE_SPAWN_APART := 200.0  # monsters never pick a spawn this close to another monster
 
 # ---- Debug ----
 const DEMO_MODE := true  # debug keys (F8 darkness off). Set false before submitting.
@@ -47,9 +54,8 @@ var cells := 0
 var is_over := false
 var checkpoint := Vector2.ZERO
 var current_room: Node = null      # room the player is in
-var creature_room: Node = null     # room the monster is in
 var lives := STARTING_LIVES        # lives left; 0 = game over
-var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's room
+var risky_doors: Array[Node] = []  # trap doors that drop you into the nearest monster's room
 var total_deaths := 0              # all deaths this run (for the win screen)
 var play_time := 0.0               # seconds played this run (stops on pause and at the end)
 
@@ -76,7 +82,6 @@ func start_new_game() -> void:
 	is_over = false
 	checkpoint = Vector2.ZERO
 	current_room = null
-	creature_room = null
 	lives = STARTING_LIVES
 	total_deaths = 0
 	play_time = 0.0
@@ -138,11 +143,6 @@ func _save_checkpoint(room: Node, point: Vector2) -> void:
 	checkpoint_saved.emit(room.name)
 
 
-## room.gd calls this when the monster walks into a room.
-func creature_entered_room(room: Node) -> void:
-	creature_room = room
-
-
 ## creature.gd calls this when it touches the player.
 func kill_player() -> void:
 	if is_over:
@@ -169,6 +169,8 @@ func collect_cell() -> void:
 		return
 	cells += 1
 	cells_changed.emit(cells, CELLS_TO_EXIT)
+	if cells == SECOND_CREATURE_AT_CELLS:
+		second_creature_woke.emit()
 	if cells == CELLS_TO_EXIT:
 		exit_unlocked.emit()
 
@@ -201,15 +203,19 @@ func play_time_text() -> String:
 
 
 ## trap_door.gd calls this when the player drops through a door (E, or walking onto an open one).
-## Normal door: land in a random other room, and the monster loses track.
-## Risky door: land in the monster's room, and it keeps chasing.
-## If the monster is in the player's own room, a risky door acts like a normal one
+## Normal door: land in a random other room, and every monster loses track.
+## Risky door: land in the room of the monster nearest to the player; no one loses track.
+## If that monster is in the player's own room, a risky door acts like a normal one
 ## (a door never drops you back into the room you dropped from).
 func drop_player(door: Node) -> void:
 	if is_over:
 		return
-	var risky := risky_doors.has(door) and creature_room != null and creature_room != current_room
-	var target: Node = creature_room if risky else _random_other_room()
+	var hunter := nearest_creature(_player_position())
+	var hunter_room: Node = null
+	if hunter != null:
+		hunter_room = hunter.room
+	var risky := risky_doors.has(door) and hunter_room != null and hunter_room != current_room
+	var target: Node = hunter_room if risky else _random_other_room()
 	if target == null:
 		return  # no rooms in the level
 	# Not enter_room: a drop uses the room's own Checkpoint marker, even in the corridor.
@@ -219,11 +225,36 @@ func drop_player(door: Node) -> void:
 		creature_lost_track.emit(LOST_TRACK_SECONDS)
 
 
-## trap_door.gd calls this when the monster walks onto an open (lured) door.
-func creature_fell() -> void:
+## trap_door.gd calls this when a monster walks onto an open (lured) door.
+## Only that monster falls; any other one keeps chasing.
+func creature_fell(creature: Creature) -> void:
 	if is_over:
 		return
-	creature_gone.emit(CREATURE_GONE_SECONDS)
+	creature_gone.emit(creature, CREATURE_GONE_SECONDS)
+
+
+## The monster closest to a point, skipping ones that fell in. null if there is none.
+## Used by the risky door and the heartbeat.
+func nearest_creature(point: Vector2) -> Creature:
+	var nearest: Creature = null
+	var best_distance := INF
+	for node in get_tree().get_nodes_in_group("creature"):
+		var creature := node as Creature
+		if not creature.is_active():
+			continue
+		var distance := point.distance_to(creature.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = creature
+	return nearest
+
+
+## Where the player is now (the checkpoint if there is no player).
+func _player_position() -> Vector2:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	if player == null:
+		return checkpoint
+	return player.global_position
 
 
 ## Any room except the one the player is in now.

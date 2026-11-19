@@ -2,7 +2,7 @@ extends Node
 ## Autoload "AudioHooks". Plays every sound in the game, except the monster's
 ## growl, which is an AudioStreamPlayer2D on the creature (so it fades with distance).
 ## Most sounds react to GameManager signals. Two events have no signal, so
-## their scripts call us directly: creature.gd (creature_returned) and
+## their scripts call us directly: creature.gd (creature_returned(self)) and
 ## trap_door.gd (play_sfx "denied"). Buses (Master, Music, SFX) are in default_bus_layout.tres.
 
 # ---- Tuning (sound only, no effect on gameplay) ----
@@ -95,13 +95,16 @@ func _update_footsteps() -> void:
 		_footstep.stop()
 
 
-## Heartbeat: silent beyond HEART_FAR, louder and faster as the monster gets
-## closer, loudest from HEART_NEAR. Silent while the monster is hidden (gone)
-## and after the game ends.
+## Heartbeat: silent beyond HEART_FAR, louder and faster as the nearest monster
+## gets closer, loudest from HEART_NEAR. Monsters that fell in don't count.
+## Silent after the game ends.
 func _update_heartbeat() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node2D
-	var creature := get_tree().get_first_node_in_group("creature") as Node2D
-	if player == null or creature == null or not creature.visible or GameManager.is_over:
+	if player == null or GameManager.is_over:
+		_heartbeat.volume_db = SILENT_DB
+		return
+	var creature := GameManager.nearest_creature(player.global_position)
+	if creature == null:
 		_heartbeat.volume_db = SILENT_DB
 		return
 	var distance := player.global_position.distance_to(creature.global_position)
@@ -152,28 +155,23 @@ func _on_player_dropped(_position: Vector2, risky: bool) -> void:
 		play_sfx("risky_sting")
 
 
-## The monster fell in: fall sound, and its growl stops until it comes back.
-func _on_creature_gone(_seconds: float) -> void:
+## A monster fell in: fall sound, and its growl stops until it comes back.
+func _on_creature_gone(creature: Creature, _seconds: float) -> void:
 	play_sfx("monster_fall")
-	var growl := _creature_growl()
-	if growl != null:
-		growl.stop()
+	_creature_growl(creature).stop()
 
 
-## creature.gd calls this when the monster reappears (emerge frame):
-## after falling in, or after resting.
-func creature_returned() -> void:
+## creature.gd calls this when a monster appears (emerge frame):
+## after falling in, after resting, or when the second monster wakes.
+func creature_returned(creature: Creature) -> void:
 	play_sfx("monster_return")
-	var growl := _creature_growl()
-	if growl != null and not growl.playing:
+	var growl := _creature_growl(creature)
+	if not growl.playing:
 		growl.play()  # it was stopped while the monster was gone
 
 
-## The Growl player on the monster, or null if there is no monster.
-func _creature_growl() -> AudioStreamPlayer2D:
-	var creature := get_tree().get_first_node_in_group("creature")
-	if creature == null:
-		return null
+## The Growl player on one monster (each monster has its own).
+func _creature_growl(creature: Creature) -> AudioStreamPlayer2D:
 	return creature.get_node("Growl") as AudioStreamPlayer2D
 
 

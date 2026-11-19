@@ -1,5 +1,6 @@
+class_name Creature
 extends CharacterBody2D
-## The monster. Chases the player and kills on touch.
+## A monster (there can be more than one). Chases the player and kills on touch.
 ## States:
 ##   CHASE  follow the player
 ##   REST   stand still, faded and harmless (after the player respawns,
@@ -8,6 +9,7 @@ extends CharacterBody2D
 ##   GONE   fell into a trap door: hidden, no collisions
 ##   CATCH  touched the player: stands still and roars, then kills
 ## Needs: player in group "player", Marker2Ds in group "creature_spawn".
+## Two monsters push apart when close (separation), so they don't walk as one.
 ## Uses the level's NavigationRegion2D to path around walls. With no
 ## navigation in the level, it falls back to walking straight at its goal.
 
@@ -23,6 +25,8 @@ const ROAR_DISTANCE := 90.0   # player this close: show the roar frame
 const DASH_CELLS := 2         # from this many cells (faster monster): show "move"
 const REST_ANIM_SPEED := 0.75 # idle runs at 4 fps; resting plays it at 3 fps
 
+var room: Node = null               # room this monster is in (room.gd sets it)
+var speed_factor := 1.0             # main.gd sets SECOND_CREATURE_SPEED_FACTOR on the second one
 var _state := State.CHASE
 var _bob_time := 0.0                # seconds of bobbing so far
 var _sprite_y := 0.0                # sprite's y in the scene (base of the body)
@@ -116,6 +120,8 @@ func _physics_process(_delta: float) -> void:
 	if _has_navigation() and not _agent.is_navigation_finished():
 		next_point = _agent.get_next_path_position()
 	var direction := global_position.direction_to(next_point)
+	# Mix in a push away from other monsters, so they spread out.
+	direction = (direction + _separation() * GameManager.CREATURE_SEPARATION_PUSH).normalized()
 	velocity = direction * current_speed()
 	move_and_slide()  # slides along walls if we still bump one
 
@@ -135,9 +141,37 @@ func _has_navigation() -> bool:
 	return not NavigationServer2D.map_get_regions(_agent.get_navigation_map()).is_empty()
 
 
-## Base speed, plus CREATURE_SPEED_PER_CELL for every power cell collected.
+## Sum of directions away from every other monster that is too close (zero if none).
+## Monsters that fell in don't count.
+func _separation() -> Vector2:
+	var push := Vector2.ZERO
+	for node in get_tree().get_nodes_in_group("creature"):
+		var other := node as Creature
+		if other == self or not other.is_active():
+			continue
+		var gap := global_position.distance_to(other.global_position)
+		if gap > 0.0 and gap < GameManager.CREATURE_SEPARATION_DISTANCE:
+			push += other.global_position.direction_to(global_position)
+	return push
+
+
+## Base speed, plus CREATURE_SPEED_PER_CELL for every power cell collected,
+## times speed_factor (the second monster is a bit slower).
 func current_speed() -> float:
-	return GameManager.CREATURE_BASE_SPEED + GameManager.creature_speed_bonus()
+	return (GameManager.CREATURE_BASE_SPEED + GameManager.creature_speed_bonus()) * speed_factor
+
+
+## False while fallen into a trap door (GONE). The risky door, heartbeat and
+## separation ignore monsters that are not active.
+func is_active() -> bool:
+	return _state != State.GONE
+
+
+## main.gd calls this right after spawning the second monster:
+## show the emerge frame (plays monster_return), then wait before chasing.
+func wake(seconds: float) -> void:
+	_rest(seconds)
+	_emerge()
 
 
 func _on_touch_body_entered(body: Node2D) -> void:
@@ -170,10 +204,11 @@ func _on_hold_timer_timeout() -> void:
 func _emerge() -> void:
 	_sprite.play("emerge")
 	_hold_timer.start(EMERGE_SECONDS)
-	AudioHooks.creature_returned()  # return sound, growl back on
+	AudioHooks.creature_returned(self)  # return sound, our growl back on
 
 
 ## The player went back to a checkpoint: jump away and rest for a moment.
+## Every monster gets this signal, so all of them jump away.
 func _on_player_respawned(_position: Vector2) -> void:
 	_set_hidden(false)
 	global_position = _random_spawn_outside_player_room()
@@ -190,8 +225,10 @@ func _on_lost_track(seconds: float) -> void:
 	_state_timer.start(seconds)
 
 
-## Fell into a lured trap door: vanish for a while.
-func _on_gone(seconds: float) -> void:
+## A monster fell into a lured trap door. If it was us: vanish for a while.
+func _on_gone(creature: Creature, seconds: float) -> void:
+	if creature != self:
+		return  # another monster fell, we keep going
 	_state = State.GONE
 	_set_hidden(true)
 	visible = true  # stay visible until the fall animation ends
@@ -246,18 +283,34 @@ func _set_hidden(is_hidden: bool) -> void:
 	_touch.set_deferred("monitoring", not is_hidden)
 
 
-## A random spawn point that is NOT in the player's room.
+## A random spawn point that is NOT in the player's room and not next to
+## another monster (so two monsters don't land on the same spot).
 func _random_spawn_outside_player_room() -> Vector2:
 	var spawns := get_tree().get_nodes_in_group("creature_spawn")
 	if spawns.is_empty():
 		return global_position  # no spawns: stay where we are
-	var room := GameManager.current_room
-	var choices: Array[Node] = []
+	var player_room := GameManager.current_room
+	var outside: Array[Node] = []  # not in the player's room
+	var best: Array[Node] = []     # not in the player's room and away from other monsters
 	for spawn in spawns:
 		var marker := spawn as Node2D
-		if room == null or not room.contains_point(marker.global_position):
-			choices.append(marker)
+		if player_room == null or not player_room.contains_point(marker.global_position):
+			outside.append(marker)
+			if not _other_creature_near(marker.global_position):
+				best.append(marker)
+	var choices := best
+	if choices.is_empty():
+		choices = outside  # every spot outside is taken: share one
 	if choices.is_empty():
 		choices = spawns  # every spawn is in this room: any will do
 	var target := choices.pick_random() as Node2D
 	return target.global_position
+
+
+## True if another monster is within CREATURE_SPAWN_APART of this point.
+func _other_creature_near(point: Vector2) -> bool:
+	for node in get_tree().get_nodes_in_group("creature"):
+		var other := node as Node2D
+		if other != self and other.global_position.distance_to(point) < GameManager.CREATURE_SPAWN_APART:
+			return true
+	return false

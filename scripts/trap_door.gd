@@ -90,13 +90,13 @@ func _open() -> void:
 	_timer.start(GameManager.LURE_OPEN_SECONDS)
 	# If the monster is already standing here, body_entered won't fire: it falls now.
 	for body in get_overlapping_bodies():
-		if body.is_in_group("creature"):
-			_monster_fell()
-			return
+		if body is Creature:
+			_monster_fell(body as Creature)
+			return  # one monster per lure: the door now cools down
 
 
-func _monster_fell() -> void:
-	GameManager.creature_fell()
+func _monster_fell(creature: Creature) -> void:
+	GameManager.creature_fell(creature)
 	_start_cooldown()
 
 
@@ -108,8 +108,8 @@ func _start_cooldown() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if state != State.OPEN or GameManager.is_over:
 		return
-	if body.is_in_group("creature"):
-		_monster_fell()
+	if body is Creature:
+		_monster_fell(body as Creature)
 	elif body.is_in_group("player"):
 		_drop_player()  # walked onto an open door: drop like E
 

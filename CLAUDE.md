@@ -7,7 +7,7 @@ Chase-and-escape: the player is trapped in a station with a monster and must col
 ## Design (source of truth)
 - The monster (`scenes/creature.tscn`) chases the player with navigation and kills on touch.
 - Entering a room saves a checkpoint. On death the player respawns at the last checkpoint.
-- 3 deaths in the same room = game over.
+- 3 lives for the whole run. Each catch costs 1 life; 0 lives = game over.
 - Trap doors (12 s cooldown after any use):
   - **E** on a ready door: player drops into a random other room; monster loses track for 4 s.
   - **Q** next to a ready door: door opens for 5 s as a lure. If the monster walks on it,

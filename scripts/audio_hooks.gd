@@ -139,7 +139,7 @@ func _fade_out_music() -> void:
 	_music_tween.tween_callback(_music.stop)
 
 
-func _on_player_died(_deaths_here: int) -> void:
+func _on_player_died(_lives_left: int) -> void:
 	play_sfx("death")
 
 

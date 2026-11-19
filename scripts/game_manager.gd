@@ -1,10 +1,10 @@
 extends Node
 ## Autoload "GameManager". Owns all game rules and state: checkpoints,
-## deaths per room, power cells and win/lose. It has no visuals.
+## lives, power cells and win/lose. It has no visuals.
 ## Scenes call its functions and listen to its signals (see docs/CONTRACT.md).
 
 signal checkpoint_saved(room_name: String)
-signal player_died(deaths_here: int)
+signal player_died(lives_left: int)
 signal player_respawned(position: Vector2)
 signal player_dropped(position: Vector2, risky: bool)
 signal creature_lost_track(seconds: float)
@@ -18,7 +18,7 @@ const PLAYER_SPEED := 150.0
 const CREATURE_BASE_SPEED := 70.0
 const CREATURE_SPEED_PER_CELL := 15.0  # monster gets faster per cell collected
 const CELLS_TO_EXIT := 3
-const DEATHS_TO_LOSE := 3            # deaths in the SAME room
+const STARTING_LIVES := 3            # lives for the whole run
 const RESPAWN_WAIT_SECONDS := 3.0    # monster waits after the player respawns
 const LOST_TRACK_SECONDS := 4.0      # monster wanders after a normal drop
 const LURE_OPEN_SECONDS := 5.0       # Q keeps a door open this long
@@ -46,7 +46,7 @@ var is_over := false
 var checkpoint := Vector2.ZERO
 var current_room: Node = null      # room the player is in
 var creature_room: Node = null     # room the monster is in
-var deaths_by_room := {}           # room name (String) -> deaths (int)
+var lives := STARTING_LIVES        # lives left; 0 = game over
 var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's room
 var total_deaths := 0              # all deaths this run (for the win screen)
 var play_time := 0.0               # seconds played this run (stops on pause and at the end)
@@ -69,7 +69,7 @@ func start_new_game() -> void:
 	checkpoint = Vector2.ZERO
 	current_room = null
 	creature_room = null
-	deaths_by_room.clear()
+	lives = STARTING_LIVES
 	total_deaths = 0
 	play_time = 0.0
 	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
@@ -131,20 +131,13 @@ func creature_entered_room(room: Node) -> void:
 func kill_player() -> void:
 	if is_over:
 		return
-	var room_name := current_room_name()
-	var deaths: int = deaths_by_room.get(room_name, 0) + 1
-	deaths_by_room[room_name] = deaths
+	lives -= 1
 	total_deaths += 1
-	player_died.emit(deaths)
-	if deaths >= DEATHS_TO_LOSE:
-		_end(false, "It caught you %d times in %s." % [deaths, room_name])
+	player_died.emit(lives)
+	if lives <= 0:
+		_end(false, "It caught you %d times." % STARTING_LIVES)
 		return
 	player_respawned.emit(checkpoint)
-
-
-## Deaths in the room the player is in now (for the HUD).
-func deaths_here() -> int:
-	return deaths_by_room.get(current_room_name(), 0)
 
 
 func current_room_name() -> String:

@@ -65,7 +65,7 @@ func _update_animation(direction: Vector2) -> void:
 
 ## Caught: play the die animation where we stand.
 ## GameManager sends player_respawned right after this (or ends the game).
-func _on_player_died(_deaths_here: int) -> void:
+func _on_player_died(_lives_left: int) -> void:
 	_dying = true
 	velocity = Vector2.ZERO
 	_sprite.play("die")

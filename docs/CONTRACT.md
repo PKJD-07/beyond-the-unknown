@@ -11,6 +11,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 - `checkpoint: Vector2` where the player respawns
 - `current_room: Node` room the player is in; `creature_room: Node` room the monster is in
 - `risky_doors: Array[Node]` trap doors that drop the player into the monster's room (secret)
+- `lives: int` lives left, starts at `STARTING_LIVES` (HUD skulls); 0 = game over
 - `total_deaths: int` all deaths this run (win/lose screen)
 - `play_time: float` seconds played this run; `_process` adds delta while not `is_over`, so it stops on pause and at the end (use `play_time_seconds()`)
 
@@ -23,7 +24,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
 | `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
 | `creature_entered_room(room)` | room.gd, monster entered | Set `creature_room` |
-| `kill_player()` | creature.gd, `CREATURE_ROAR_SECONDS` after touch | +1 death in `current_room`; 3 = game over, else respawn |
+| `kill_player()` | creature.gd, `CREATURE_ROAR_SECONDS` after touch | `lives -= 1`, `total_deaths += 1`, emits `player_died(lives)`; 0 lives = game over ("It caught you 3 times."), else respawn at `checkpoint` |
 | `collect_cell()` | power_cell.gd | +1 cell, emits `cells_changed`; at 3 emits `exit_unlocked`. Cells are kept on death, reset only by `start_new_game()` |
 | `can_exit() -> bool` | exit_door.gd | True when `cells >= CELLS_TO_EXIT` |
 | `player_escaped()` | exit_door.gd | Win if `can_exit()` |
@@ -32,14 +33,13 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `creature_speed_bonus() -> float` | creature.gd (`CREATURE_BASE_SPEED + bonus`) | `cells * CREATURE_SPEED_PER_CELL` |
 | `play_time_seconds() -> int` | `play_time_text()` | Whole seconds of `play_time` |
 | `play_time_text() -> String` | HUD timer, game over / win screens | Run time as "mm:ss" |
-| `deaths_here() -> int` | HUD | Deaths in `current_room` |
 | `current_room_name() -> String` | HUD | Name of `current_room`, or "nowhere" |
 
 ### Signals
 | Signal | Listeners |
 |---|---|
 | `checkpoint_saved(room_name: String)` | HUD (flash "Checkpoint") |
-| `player_died(deaths_here: int)` | HUD (red flash "IT FOUND YOU", "Deaths in this room: n/3"), audio |
+| `player_died(lives_left: int)` | HUD (red flash "IT FOUND YOU", "Lives left: n"), player (die animation), audio |
 | `player_respawned(position: Vector2)` | player (teleport after the die animation), creature (move to a far spawn) |
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
 | `creature_lost_track(seconds: float)` | creature (LOST: walk to a random spawn outside the player's room) |
@@ -50,7 +50,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 
 ### Constants (top of game_manager.gd)
 `PLAYER_SPEED = 150.0`, `CREATURE_BASE_SPEED = 70.0`, `RESPAWN_WAIT_SECONDS = 3.0`,
-`CELLS_TO_EXIT = 3`, `DEATHS_TO_LOSE = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
+`CELLS_TO_EXIT = 3`, `STARTING_LIVES = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
 `LOST_TRACK_SECONDS = 4.0`, `LURE_OPEN_SECONDS = 5.0`, `CREATURE_GONE_SECONDS = 6.0`,
 `CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1).
 Debug: `DEMO_MODE = true` enables debug keys (F8). Set it to false before submitting.
@@ -156,7 +156,7 @@ The win screen also takes any key as Play again (after 0.6 s, `KEY_DELAY_SECONDS
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
-| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (deaths in this room, used = full, unused = faded), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door): READY = key_e.png "Drop" key_q.png "Lure", COOLDOWN = `hint_text()`. Centre: messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash (0.15 s in, 0.6 s out) |
+| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (lives left: bright = life left, faded = lost), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door): READY = key_e.png "Drop" key_q.png "Lure", COOLDOWN = `hint_text()`. Centre: messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash (0.15 s in, 0.6 s out) |
 
 HUD icons: `CELL_ICON` = `art/objects/power_cell.png`, `SKULL_ICON` = `art/ui/skull.png`, `KEY_E_ICON` / `KEY_Q_ICON` =
 `art/ui/key_e.png` / `key_q.png` (door hint, `KEY_ICON_SIZE` 28 px). Cell and skull icons are drawn at `ICON_SIZE` (24 px) whatever the image size. Font: Godot default (no pixel font in `fonts/`).

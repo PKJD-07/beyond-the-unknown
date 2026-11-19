@@ -13,7 +13,7 @@ Loops (.ogg, set loop on import): music/bgm.ogg, sfx/footstep.ogg, sfx/monster_g
 | sfx/death.wav | Caught by the monster | generated |
 | sfx/cell_pickup.wav | Collecting a power cell | generated |
 | sfx/exit_unlock.wav | 3rd cell collected, exit powered | generated |
-| sfx/game_over.wav | 3 deaths in one room | generated |
+| sfx/game_over.wav | last life lost | generated |
 | sfx/heartbeat.ogg | Loop, louder as the monster gets closer | generated |
 | sfx/land.wav | Hitting the floor after a drop | generated |
 | sfx/denied.wav | E or Q on a door in cooldown | generated |

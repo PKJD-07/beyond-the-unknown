@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
-## Top-left: cell icon + "n/3", 3 skulls (deaths in this room), room name.
+## Top-left: cell icon + "n/3", 3 skulls (lives left), room name.
 ## Top-right: run timer (mm:ss). Bottom centre: trap door hint, only near a door.
 ## Centre: short messages, one at a time, each fades in and out over 2 s.
 ## Full screen: black fade when the player drops, red flash when caught.
@@ -12,7 +12,7 @@ const ICON_SIZE := 24             # cell and skull icons, in px
 const PANEL_COLOR := Color(0.0, 0.0, 0.0, 0.55)
 const CELL_ICON := preload("res://art/objects/power_cell.png")
 const SKULL_ICON := preload("res://art/ui/skull.png")
-const SKULL_UNUSED := Color(1.0, 1.0, 1.0, 0.25)  # faded = this death is not used yet
+const SKULL_LOST := Color(1.0, 1.0, 1.0, 0.25)  # faded = this life is lost
 const KEY_E_ICON := preload("res://art/ui/key_e.png")
 const KEY_Q_ICON := preload("res://art/ui/key_q.png")
 const KEY_ICON_SIZE := 28         # key images in the door hint, in px
@@ -43,7 +43,7 @@ var _message_tween: Tween
 var _message_queue: Array[String] = []  # messages waiting their turn
 var _message_busy := false              # true while a message is on screen
 var _flash: ColorRect      # red screen; its text labels are children, so they fade with it
-var _flash_deaths: Label   # "Deaths in this room: n/3"
+var _flash_lives: Label    # "Lives left: n"
 var _flash_tween: Tween
 
 
@@ -107,7 +107,7 @@ func _build_ui() -> void:
 	_cells_label = _make_label(FONT_SIZE)
 	row.add_child(_cells_label)
 	row.add_child(_make_gap())
-	for i in GameManager.DEATHS_TO_LOSE:
+	for i in GameManager.STARTING_LIVES:
 		var skull := _make_icon(SKULL_ICON)
 		row.add_child(skull)
 		_skulls.append(skull)
@@ -186,8 +186,8 @@ func _build_ui() -> void:
 	flash_title.text = "IT FOUND YOU"
 	flash_box.add_child(flash_title)
 
-	_flash_deaths = _make_label(24)
-	flash_box.add_child(_flash_deaths)
+	_flash_lives = _make_label(24)
+	flash_box.add_child(_flash_lives)
 
 
 ## Dark see-through box with a little padding, so text reads on any background.
@@ -238,10 +238,9 @@ func _make_gap() -> Control:
 
 func _refresh_status() -> void:
 	_cells_label.text = "%d/%d" % [GameManager.cells, GameManager.CELLS_TO_EXIT]
-	var deaths := GameManager.deaths_here()
 	for i in _skulls.size():
-		# Skull i is "used" once there are more than i deaths in this room.
-		_skulls[i].modulate = Color.WHITE if i < deaths else SKULL_UNUSED
+		# Skull i stays bright while the player has more than i lives.
+		_skulls[i].modulate = Color.WHITE if i < GameManager.lives else SKULL_LOST
 	_room_label.text = GameManager.current_room_name()
 
 
@@ -285,10 +284,10 @@ func _on_checkpoint_saved(room_name: String) -> void:
 	_show_message("Checkpoint: %s" % room_name)
 
 
-func _on_player_died(deaths_here: int) -> void:
+func _on_player_died(lives_left: int) -> void:
 	_refresh_status()
 	_clear_messages()  # the flash has its own text
-	_flash_deaths.text = "Deaths in this room: %d/%d" % [deaths_here, GameManager.DEATHS_TO_LOSE]
+	_flash_lives.text = "Lives left: %d" % lives_left
 	_flash_red()
 
 

@@ -6,7 +6,7 @@ You are trapped in an abandoned research station with a monster that hunts you r
 Collect **3 power cells** to unlock the Escape Pod and get out. Every cell makes the monster faster.
 
 - **Checkpoints:** entering a room saves your checkpoint. If the monster catches you, you
-  respawn there. Get caught **3 times in the same room** and it's game over.
+  respawn there. You have **3 lives** for the whole run: get caught 3 times and it's game over.
 - **Trap doors:** every room has one. Stand on a ready door and press **E** to drop into a
   random other room; the monster loses track of you for a few seconds. Or press **Q** next to
   it to open it as a lure: if the monster walks onto it, it falls in and is gone for a while.

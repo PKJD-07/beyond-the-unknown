@@ -31,6 +31,9 @@ const FRAGMENTS_TO_ESCAPE := 6
 const ENCOUNTERS_PER_NIGHT := 4
 const OXYGEN_PER_ENCOUNTER := 1
 
+# Demo shortcut: F9 forces the creature to The Mirror for the live demo.
+var demo_mode := true  # Set false before final submission
+
 # Payoff table for the PLAYER: PAYOFFS[player_move][creature_move]
 # Shaped like a Prisoner's Dilemma:
 #   temptation (attack a trusting creature) > mutual trust > mutual attack > betrayed
@@ -180,6 +183,22 @@ func guess_strategy(guess: int) -> bool:
 	if oxygen <= 0:
 		_end(false, "Your oxygen ran out in the dark.")
 	return correct
+
+
+## Demo only: swap the creature's strategy without touching stats or journal.
+func force_mind(strategy: int) -> void:
+	if not demo_mode:
+		return
+	brain.strategy = strategy
+
+
+## F9 works in any scene because this autoload is always in the tree.
+func _unhandled_input(event: InputEvent) -> void:
+	if not demo_mode:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+		force_mind(CreatureBrain.Strategy.MIRROR)
+		print("Demo: mind forced to The Mirror")
 
 
 func _end(won: bool, reason: String) -> void:

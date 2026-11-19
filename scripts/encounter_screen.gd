@@ -13,6 +13,9 @@ var _stats: Label
 var _journal: RichTextLabel
 var _night_banner: Label
 var _banner_tween: Tween
+var _name_button: Button        # "Name the Mind", shown next to Continue
+var _guess_buttons: HBoxContainer  # The Mirror / The Grudge / The Chaos
+var _last_guess_night := 0      # night of the last guess (0 = no guess yet)
 
 const BANNER_SECONDS := 2.0
 
@@ -63,10 +66,32 @@ func _build_ui() -> void:
 		b.pressed.connect(EncounterManager.choose.bind(move))
 		_buttons.add_child(b)
 
+	# Row with Continue and Name the Mind side by side.
+	var after_row := HBoxContainer.new()
+	after_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(after_row)
+
 	_continue = Button.new()
 	_continue.text = "Continue"
 	_continue.pressed.connect(_on_continue)
-	box.add_child(_continue)
+	after_row.add_child(_continue)
+
+	_name_button = Button.new()
+	_name_button.text = "Name the Mind"
+	_name_button.pressed.connect(_on_name_pressed)
+	after_row.add_child(_name_button)
+
+	# One button per strategy. Hidden until "Name the Mind" is clicked.
+	_guess_buttons = HBoxContainer.new()
+	_guess_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_child(_guess_buttons)
+	for i in CreatureBrain.STRATEGY_NAMES.size():
+		var g := Button.new()
+		g.text = CreatureBrain.STRATEGY_NAMES[i]
+		g.custom_minimum_size = Vector2(150, 44)
+		g.pressed.connect(_on_guess.bind(i))
+		_guess_buttons.add_child(g)
+	_guess_buttons.visible = false
 
 	var jt := Label.new()
 	jt.text = "JOURNAL: what it did"
@@ -99,6 +124,8 @@ func _on_encounter_started(n: int) -> void:
 		_story.text = "It is here. It watches you. What do you do?"
 	_buttons.visible = true
 	_continue.visible = false
+	_name_button.visible = false
+	_guess_buttons.visible = false
 	_refresh_journal()
 
 
@@ -106,12 +133,31 @@ func _on_round_resolved(entry: Dictionary) -> void:
 	_story.text = entry.text
 	_buttons.visible = false
 	_continue.visible = true
+	_name_button.visible = true
+	# Only one guess per night: disabled if we already guessed this night.
+	_name_button.disabled = _last_guess_night == EncounterManager.night
 	_refresh_journal()
 
 
 func _on_continue() -> void:
 	_panel.visible = false
+	_guess_buttons.visible = false
 	EncounterManager.finish_encounter()
+
+
+func _on_name_pressed() -> void:
+	_guess_buttons.visible = true
+
+
+func _on_guess(index: int) -> void:
+	_last_guess_night = EncounterManager.night
+	_guess_buttons.visible = false
+	_name_button.disabled = true
+	var correct: bool = EncounterManager.guess_strategy(index)
+	# A wrong guess can end the game; then the game over text must stay.
+	if EncounterManager.is_over:
+		return
+	_story.text = "Correct! +1 fragment" if correct else "Wrong. -2 oxygen"
 
 
 func _on_stats_changed(hp: int, o2: int, frag: int) -> void:
@@ -135,6 +181,9 @@ func _on_game_over(won: bool, reason: String) -> void:
 	_panel.visible = true
 	_buttons.visible = false
 	_continue.visible = false
+	_name_button.visible = false
+	_guess_buttons.visible = false
+	_last_guess_night = 0  # next game starts at night 1 again
 	_title.text = "YOU ESCAPED" if won else "LOST TO THE UNKNOWN"
 	_story.text = "%s\n\nIts mind was: %s\n%s" % [
 		reason, EncounterManager.brain.strategy_name(), EncounterManager.brain.strategy_theory()]

@@ -1,10 +1,11 @@
 extends Node2D
 ## Dev 2 temporary test world. Builds a tiny room in code so the encounter
 ## system can be played without Dev 1's scenes. Reference only, not shipped.
+## Uses the real creature.tscn and exit_door.tscn, the same way Dev 1 will.
 
 const PlayerScript := preload("res://dev2_test/test_player.gd")
-const CreatureScript := preload("res://dev2_test/test_creature.gd")
-const ExitScript := preload("res://dev2_test/test_exit.gd")
+const CreatureScene := preload("res://scenes/creature.tscn")
+const ExitScene := preload("res://scenes/exit_door.tscn")
 
 const ROOM_SIZE := Vector2(1280, 720)
 const WALL_THICKNESS := 32.0
@@ -18,17 +19,18 @@ const SPAWN_POSITIONS: Array[Vector2] = [
 
 func _ready() -> void:
 	_build_walls()
-	var spawns := _build_spawn_points()
+	_build_inner_walls()
+	_build_spawn_points()
 
 	var player: CharacterBody2D = PlayerScript.new()
 	player.position = ROOM_SIZE / 2
 	add_child(player)
 
-	var creature: Area2D = CreatureScript.new()
-	creature.spawn_points = spawns
+	var creature: CharacterBody2D = CreatureScene.instantiate()
+	creature.position = SPAWN_POSITIONS[0]
 	add_child(creature)
 
-	var exit_door: Area2D = ExitScript.new()
+	var exit_door: Area2D = ExitScene.instantiate()
 	exit_door.position = Vector2(1200, 360)
 	add_child(exit_door)
 
@@ -54,6 +56,14 @@ func _build_walls() -> void:
 	_add_wall(Vector2(ROOM_SIZE.x - half, ROOM_SIZE.y / 2), Vector2(WALL_THICKNESS, ROOM_SIZE.y)) # right
 
 
+## A few obstacles so we can watch the creature slide along walls.
+func _build_inner_walls() -> void:
+	_add_wall(Vector2(420, 260), Vector2(WALL_THICKNESS, 280))  # left pillar
+	_add_wall(Vector2(860, 460), Vector2(WALL_THICKNESS, 280))  # right pillar
+	_add_wall(Vector2(640, 160), Vector2(300, WALL_THICKNESS))  # top bar
+	_add_wall(Vector2(640, 580), Vector2(300, WALL_THICKNESS))  # bottom bar
+
+
 ## One wall: a StaticBody2D with a box shape and a ColorRect so we can see it.
 func _add_wall(center: Vector2, size: Vector2) -> void:
 	var wall := StaticBody2D.new()
@@ -76,12 +86,11 @@ func _add_wall(center: Vector2, size: Vector2) -> void:
 	add_child(wall)
 
 
-func _build_spawn_points() -> Array[Marker2D]:
-	var spawns: Array[Marker2D] = []
+## Marker2Ds in group "creature_spawn". The creature finds them by group.
+func _build_spawn_points() -> void:
 	for i in SPAWN_POSITIONS.size():
 		var marker := Marker2D.new()
 		marker.name = "Spawn%d" % i
 		marker.position = SPAWN_POSITIONS[i]
+		marker.add_to_group("creature_spawn")
 		add_child(marker)
-		spawns.append(marker)
-	return spawns

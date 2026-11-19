@@ -6,6 +6,7 @@ const SIZE := Vector2(32, 32)
 
 
 func _ready() -> void:
+	add_to_group("player")  # creature and exit find the player by this group
 	collision_layer = 1  # layer 1 = player
 	collision_mask = 2   # bump into walls only
 

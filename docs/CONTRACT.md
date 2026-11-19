@@ -14,6 +14,18 @@
 - `creature_changed_mind(night)`: flicker the lights
 - `game_over(won, reason)`: (shown by encounter screen unless we agree otherwise)
 
+## How to use (creature + exit door)
+1. Add your player to group `"player"` (Node > Groups, or `add_to_group("player")`).
+2. Put a few `Marker2D`s in each room, all in group `"creature_spawn"`.
+   After an encounter the creature teleports to a random one that is NOT the nearest to the player.
+3. Drop in `scenes/creature.tscn`. It chases the player, slides along walls (layer 2),
+   and calls `start_encounter()` on touch. Tune `base_speed` / `speed_per_night` in the Inspector
+   (speed = base + (night - 1) * per_night; keep it below the player's speed).
+   Art: replace the texture on its `Sprite2D` child.
+4. Drop in `scenes/exit_door.tscn` where the exit is. Grey = locked, green = open.
+   It calls `player_escaped()` itself, so no extra code is needed.
+5. Example: `dev2_test/test_world.gd`.
+
 ## Freezing the player
 ```gdscript
 if EncounterManager.in_encounter or EncounterManager.is_over:

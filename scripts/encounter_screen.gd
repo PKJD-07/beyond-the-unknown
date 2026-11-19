@@ -78,7 +78,11 @@ func _build_ui() -> void:
 func _on_encounter_started(n: int) -> void:
 	_panel.visible = true
 	_title.text = "ENCOUNTER %d  ·  NIGHT %d" % [n, EncounterManager.night]
-	_story.text = "It is here. It watches you. What do you do?"
+	# Encounter 1 is a tutorial that explains the three moves.
+	if n == 1:
+		_story.text = "Something is here. OFFER to trust it, HIDE to stay safe, ATTACK to take fragments by force. It remembers what you do. Watch the JOURNAL below to learn how it thinks."
+	else:
+		_story.text = "It is here. It watches you. What do you do?"
 	_buttons.visible = true
 	_continue.visible = false
 	_refresh_journal()

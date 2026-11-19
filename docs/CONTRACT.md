@@ -6,6 +6,7 @@
 - `EncounterManager.start_encounter()` when the player touches the creature
 - `EncounterManager.player_escaped()` when the player walks through the unlocked exit
 - On restart: `EncounterManager.start_new_game()` THEN `get_tree().reload_current_scene()`
+- `EncounterManager.can_escape()` returns true when the player has enough fragments for the exit door to open
 
 ## Dev 1 listens to
 - `encounter_finished(entry)`: move creature to a different room, ignore player for ~3 s

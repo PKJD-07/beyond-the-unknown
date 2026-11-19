@@ -8,7 +8,7 @@ strategies (Mirror = Tit-for-Tat, Grudge = Grim Trigger, Chaos = random) and cha
 each night. Collect fragments, read the journal, and escape.
 
 ## Run it
-1. Install **Godot 4.3** (standard version, not .NET).
+1. Install **Godot 4.7** (standard version, not .NET).
 2. Clone this repo, open Godot, click **Import**, select `project.godot`.
 3. Press **F5**.
 

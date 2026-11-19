@@ -80,16 +80,22 @@ Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/m
 Room art v2 (art/rooms/ROOMS.md, rooms.json), used 1:1 with Nearest filtering.
 - Top row (512x256, door at the bottom), left to right: Crew Quarters, Medical Bay, Security Room, Storage Room.
 - Bottom row (door at the top): Escape Pod (512x256), Control Room, Laboratory, Engine Room (512x320).
-- Main Corridor: 128 px tall (y -64..64), full width x -1024..1024. Rooms sit side by side, walls touching (no gap).
+- Main Corridor: 128 px band (y -64..64), full width x -1024..1024; its own walls are inside the band,
+  so the walkable corridor is y -40..40, x -1004..1004. Rooms sit side by side, walls touching (no gap).
   Room x: -1024, -512, 0, 512. Camera limits: x -1024..1024, y -320..384.
 - `Backdrop` is solid black and fills everything outside the rooms and corridor (e.g. below the Escape Pod).
 - Every doorway is x 216-294 of its image (78 px), opening straight onto the corridor.
 - `Backgrounds`: one Sprite2D per room. `Backdrop` is a black ColorRect (also the project clear colour).
-  `CorridorFloor` is a TextureRect tiling `corridor_floor_tile.png` (64x64) over the corridor.
-  `CorridorEndLeft/Right` are Sprite2Ds (30x128) at x -1009 / 1009, flush inside the corridor ends.
-- `Navigation/Walls`: 24 px colliders on each room's outer walls; the door-side walls are the
-  `CorridorTop/Bottom1-5` segments, open at each doorway; `CorridorEndWest/East` (30x128, x ±1009)
-  sit under the end-wall sprites and close the ends.
+  `Corridor` is one Sprite2D with `corridor.png` (2048x162, art/rooms/CORRIDOR.md), Nearest,
+  `centered = false`, at (-1024, -84): 20 px above the band, because its 8 door frames stick out
+  20 px above and 14 px below and overlap the room walls. It comes after `Backgrounds` (draws over
+  the rooms) and before trap doors, cells and `Actors` (draws under them).
+- `Navigation/Walls`: 24 px colliders on each room's outer walls. Door-side room walls (drawn in the
+  room images, y ±64..88) are `RoomWallAbove/Below1-5`, open at each doorway.
+  Corridor walls (band rows 0-24 / 104-128): `CorridorTop1-5` (y -64..-40) and `CorridorBottom1-5`
+  (y 40..64), open at each doorway; `CorridorEndWest/East` (20x128, x ±1014) close the ends.
+  `FramePostTop/Bottom<1-4><L/R>`: 10 px posts each side of every opening, matching the drawn frames
+  (top y -84..-40, bottom y 40..78). The 78 px openings themselves have no collider.
   Doorways (world x): -808..-730, -296..-218, 216..294, 728..806.
 - `Navigation/Props`: rectangle StaticBody2D (layer 2), named `<Room><Object>`, a bit smaller than the
   drawn object (mostly its bottom part) so you can walk close.

@@ -65,12 +65,12 @@ func player_near() -> bool:
 	return player != null and global_position.distance_to(player.global_position) <= NEAR_DISTANCE
 
 
-## What the HUD shows when the player is near this door.
+## What the HUD shows when the player is near this door ("" = nothing).
 func hint_text() -> String:
 	if state == State.READY:
-		return "E: drop  Q: lure"
+		return "[E] Drop   [Q] Lure"
 	if state == State.COOLDOWN:
-		return "Cooling down"
+		return "Cooling down... %d" % ceili(_timer.time_left)  # whole seconds left, 12 .. 1
 	return ""
 
 

@@ -1,22 +1,41 @@
 extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
-## Top-left: room, deaths in this room, power cells.
-## Center: short messages ("Checkpoint", "It fell!").
-## Bottom: trap door hint. Full screen: black fade when the player drops,
-## red flash when the player is caught. End screens and pause are their own scenes.
+## Top-left: cell icon + "n/3", 3 skulls (deaths in this room), room name.
+## Top-right: run timer (mm:ss). Bottom centre: trap door hint, only near a door.
+## Centre: short messages, one at a time, each fades in and out over 2 s.
+## Full screen: black fade when the player drops, red flash when caught.
+## Every text sits on a dark see-through panel so it reads on any floor.
+## End screens and pause are their own scenes.
 
-const MESSAGE_SECONDS := 1.5
-const FADE_IN_SECONDS := 0.1   # to black...
+const FONT_SIZE := 20             # default font; no pixel font in fonts/ yet
+const ICON_SIZE := 24             # cell and skull icons, in px
+const PANEL_COLOR := Color(0.0, 0.0, 0.0, 0.55)
+const CELL_ICON := preload("res://art/objects/power_cell.png")
+const SKULL_ICON := preload("res://art/ui/skull.png")  # placeholder: Art replaces the file
+const SKULL_UNUSED := Color(1.0, 1.0, 1.0, 0.25)  # faded = this death is not used yet
+
+const MESSAGE_FADE_SECONDS := 0.3  # fade in, and fade out...
+const MESSAGE_HOLD_SECONDS := 1.4  # ...with this in between: 2 s per message
+const MESSAGE_QUEUE_MAX := 2       # waiting messages; when full, the oldest is dropped
+
+const FADE_IN_SECONDS := 0.1   # drop: to black...
 const FADE_OUT_SECONDS := 0.3  # ...and back (0.4 s in total)
 const FLASH_IN_SECONDS := 0.15  # death flash: to red...
 const FLASH_OUT_SECONDS := 0.6  # ...and back
 const FLASH_COLOR := Color(0.6, 0.0, 0.0, 0.85)
 
-var _status: Label
+var _cells_label: Label
+var _skulls: Array[TextureRect] = []
+var _room_label: Label
+var _timer_label: Label
+var _hint_panel: PanelContainer
 var _hint: Label
 var _fade: ColorRect
+var _message_panel: PanelContainer
 var _message: Label
 var _message_tween: Tween
+var _message_queue: Array[String] = []  # messages waiting their turn
+var _message_busy := false              # true while a message is on screen
 var _flash: ColorRect      # red screen; its text labels are children, so they fade with it
 var _flash_deaths: Label   # "Deaths in this room: n/3"
 var _flash_tween: Tween
@@ -35,33 +54,62 @@ func _ready() -> void:
 	_refresh_status()
 
 
-## Every frame: show the hint of the trap door the player is near, if any.
+## Every frame: the timer, and the hint of the trap door the player is near.
 func _process(_delta: float) -> void:
+	_timer_label.text = GameManager.play_time_text()
 	_hint.text = ""
-	if GameManager.is_over:
-		return
-	for node in get_tree().get_nodes_in_group("trap_door"):
-		var door := node as TrapDoor
-		if door.player_near():
-			_hint.text = door.hint_text()
-			return
+	if not GameManager.is_over:
+		for node in get_tree().get_nodes_in_group("trap_door"):
+			var door := node as TrapDoor
+			if door.player_near():
+				_hint.text = door.hint_text()
+				break
+	_hint_panel.visible = _hint.text != ""  # no panel when there is nothing to say
 
 
 func _build_ui() -> void:
-	_status = Label.new()
-	_status.position = Vector2(16, 12)
-	add_child(_status)
+	# ---- Top-left: cells, skulls, room ----
+	var status_panel := _make_panel()
+	status_panel.position = Vector2(12, 12)
+	add_child(status_panel)
 
-	_hint = Label.new()
-	_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_hint.offset_bottom = -40.0  # a little above the bottom edge
-	_hint.add_theme_font_size_override("font_size", 22)
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_hint)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	status_panel.add_child(row)
 
-	# Black screen for the fall. Added before the message so text stays on top.
+	row.add_child(_make_icon(CELL_ICON))
+	_cells_label = _make_label(FONT_SIZE)
+	row.add_child(_cells_label)
+	row.add_child(_make_gap())
+	for i in GameManager.DEATHS_TO_LOSE:
+		var skull := _make_icon(SKULL_ICON)
+		row.add_child(skull)
+		_skulls.append(skull)
+	row.add_child(_make_gap())
+	_room_label = _make_label(FONT_SIZE)
+	row.add_child(_room_label)
+
+	# ---- Top-right: timer ----
+	var timer_panel := _make_panel()
+	_timer_label = _make_label(FONT_SIZE)
+	_timer_label.text = "00:00"
+	timer_panel.add_child(_timer_label)
+	add_child(timer_panel)
+	timer_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
+	timer_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN  # grows to the left
+
+	# ---- Bottom centre: door hint ----
+	_hint_panel = _make_panel()
+	_hint = _make_label(22)
+	_hint.text = "[E] Drop   [Q] Lure"  # only to size the panel; _process sets the real text
+	_hint_panel.add_child(_hint)
+	add_child(_hint_panel)
+	_hint_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
+	_hint_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH  # stays centred when the text changes
+	_hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint_panel.visible = false
+
+	# ---- Full screen: black for the fall. Added before the message so text stays on top. ----
 	_fade = ColorRect.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.color = Color.BLACK
@@ -69,16 +117,19 @@ func _build_ui() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 
-	_message = Label.new()
-	_message.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_message.add_theme_font_size_override("font_size", 32)
-	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_message.visible = false
-	add_child(_message)
+	# ---- Centre: messages ----
+	_message_panel = _make_panel()
+	_message = _make_label(30)
+	_message.text = "Checkpoint"  # only to size the panel
+	_message_panel.add_child(_message)
+	add_child(_message_panel)
+	_message_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	_message_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_message_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_message_panel.position.y -= 120  # above the player, who is in the middle of the screen
+	_message_panel.visible = false
 
-	# Red death flash, on top of everything else in the HUD.
+	# ---- Full screen: red death flash, on top of everything else in the HUD ----
 	_flash = ColorRect.new()
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.color = FLASH_COLOR
@@ -92,34 +143,94 @@ func _build_ui() -> void:
 	flash_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.add_child(flash_box)
 
-	var flash_title := Label.new()
+	var flash_title := _make_label(64)
 	flash_title.text = "IT FOUND YOU"
-	flash_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	flash_title.add_theme_font_size_override("font_size", 64)
 	flash_box.add_child(flash_title)
 
-	_flash_deaths = Label.new()
-	_flash_deaths.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_flash_deaths.add_theme_font_size_override("font_size", 24)
+	_flash_deaths = _make_label(24)
 	flash_box.add_child(_flash_deaths)
 
 
+## Dark see-through box with a little padding, so text reads on any background.
+func _make_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL_COLOR
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return panel
+
+
+func _make_label(font_size: int) -> Label:
+	var label := Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", font_size)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## A square icon, scaled to ICON_SIZE whatever the image size is.
+func _make_icon(texture: Texture2D) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.texture = texture
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	return icon
+
+
+## Empty space between groups in the top-left row.
+func _make_gap() -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(10, 0)
+	return gap
+
+
 func _refresh_status() -> void:
-	_status.text = "Room: %s    Deaths here: %d/%d    Cells: %d/%d" % [
-		GameManager.current_room_name(), GameManager.deaths_here(), GameManager.DEATHS_TO_LOSE,
-		GameManager.cells, GameManager.CELLS_TO_EXIT]
+	_cells_label.text = "%d/%d" % [GameManager.cells, GameManager.CELLS_TO_EXIT]
+	var deaths := GameManager.deaths_here()
+	for i in _skulls.size():
+		# Skull i is "used" once there are more than i deaths in this room.
+		_skulls[i].modulate = Color.WHITE if i < deaths else SKULL_UNUSED
+	_room_label.text = GameManager.current_room_name()
 
 
-## Show a message in the middle of the screen for a moment.
+## Queue a centre message. Messages show one at a time, in order.
 func _show_message(text: String) -> void:
-	_message.text = text
-	_message.visible = true
-	# Stop an older timer so it can't hide this new message early.
+	if _message_queue.size() >= MESSAGE_QUEUE_MAX:
+		_message_queue.pop_front()  # too many waiting: drop the oldest
+	_message_queue.append(text)
+	if not _message_busy:
+		_play_next_message()
+
+
+## Show the next waiting message: fade in, hold, fade out, then the next one.
+func _play_next_message() -> void:
+	if _message_queue.is_empty():
+		_message_busy = false
+		_message_panel.visible = false
+		return
+	_message_busy = true
+	_message.text = _message_queue.pop_front()
+	_message_panel.modulate.a = 0.0
+	_message_panel.visible = true
+	_message_tween = create_tween()
+	_message_tween.tween_property(_message_panel, "modulate:a", 1.0, MESSAGE_FADE_SECONDS)
+	_message_tween.tween_interval(MESSAGE_HOLD_SECONDS)
+	_message_tween.tween_property(_message_panel, "modulate:a", 0.0, MESSAGE_FADE_SECONDS)
+	_message_tween.tween_callback(_play_next_message)
+
+
+## Remove the message on screen and everything waiting (death, game over).
+func _clear_messages() -> void:
+	_message_queue.clear()
 	if _message_tween:
 		_message_tween.kill()
-	_message_tween = create_tween()
-	_message_tween.tween_interval(MESSAGE_SECONDS)
-	_message_tween.tween_callback(_message.hide)
+	_message_busy = false
+	_message_panel.visible = false
 
 
 func _on_checkpoint_saved(room_name: String) -> void:
@@ -129,9 +240,19 @@ func _on_checkpoint_saved(room_name: String) -> void:
 
 func _on_player_died(deaths_here: int) -> void:
 	_refresh_status()
-	_message.visible = false  # the flash has its own text
+	_clear_messages()  # the flash has its own text
 	_flash_deaths.text = "Deaths in this room: %d/%d" % [deaths_here, GameManager.DEATHS_TO_LOSE]
 	_flash_red()
+
+
+## Red flash: fade in fast, fade out slower. The respawn runs as before (player.gd).
+func _flash_red() -> void:
+	if _flash_tween:
+		_flash_tween.kill()  # a new death restarts the flash
+	_flash.modulate.a = 0.0
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash, "modulate:a", 1.0, FLASH_IN_SECONDS)
+	_flash_tween.tween_property(_flash, "modulate:a", 0.0, FLASH_OUT_SECONDS)
 
 
 func _on_player_dropped(_position: Vector2, risky: bool) -> void:
@@ -147,16 +268,6 @@ func _on_creature_gone(_seconds: float) -> void:
 	_show_message("It fell!")
 
 
-## Red flash: fade in fast, fade out slower. The respawn runs as before (player.gd).
-func _flash_red() -> void:
-	if _flash_tween:
-		_flash_tween.kill()  # a new death restarts the flash
-	_flash.modulate.a = 0.0
-	_flash_tween = create_tween()
-	_flash_tween.tween_property(_flash, "modulate:a", 1.0, FLASH_IN_SECONDS)
-	_flash_tween.tween_property(_flash, "modulate:a", 0.0, FLASH_OUT_SECONDS)
-
-
 ## Quick fade to black and back.
 func _fade_black() -> void:
 	var tween := create_tween()
@@ -170,11 +281,11 @@ func _on_cells_changed(collected: int, needed: int) -> void:
 		_show_message("Cell %d/%d. It's getting faster." % [collected, needed])
 
 
-## Comes right after the last cell's message, so it replaces it.
+## Queued right after the last cell's message, so it shows next.
 func _on_exit_unlocked() -> void:
 	_show_message("The exit is powered. RUN.")
 
 
-## The end screen is its own scene (game_over_screen / win_screen); just clear the middle.
+## The end screen is its own scene (game_over_screen / win_screen); clear the middle.
 func _on_game_over(_won: bool, _reason: String) -> void:
-	_message.visible = false
+	_clear_messages()

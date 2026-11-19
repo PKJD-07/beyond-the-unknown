@@ -12,7 +12,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 - `current_room: Node` room the player is in; `creature_room: Node` room the monster is in
 - `risky_doors: Array[Node]` trap doors that drop the player into the monster's room (secret)
 - `total_deaths: int` all deaths this run (win/lose screen)
-- `start_msec`, `end_msec: int` run clock (use `play_time_seconds()`)
+- `play_time: float` seconds played this run; `_process` adds delta while not `is_over`, so it stops on pause and at the end (use `play_time_seconds()`)
 
 ### Functions
 | Call | Who calls it | What it does |
@@ -30,8 +30,8 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, checkpoint at that room's Checkpoint marker (corridor too), `player_dropped(landing, false)`, `creature_lost_track`. Risky: monster's room, `player_dropped(landing, true)`, no lost track. A risky door with the monster in the player's own room acts as normal (never lands you in the same room) |
 | `creature_fell()` | trap_door.gd, monster walked on an open door | Emit `creature_gone(CREATURE_GONE_SECONDS)` |
 | `creature_speed_bonus() -> float` | creature.gd (`CREATURE_BASE_SPEED + bonus`) | `cells * CREATURE_SPEED_PER_CELL` |
-| `play_time_seconds() -> int` | `play_time_text()` | Seconds since the run started; frozen once the game ends |
-| `play_time_text() -> String` | game over / win screens | Run time as "mm:ss" |
+| `play_time_seconds() -> int` | `play_time_text()` | Whole seconds of `play_time` |
+| `play_time_text() -> String` | HUD timer, game over / win screens | Run time as "mm:ss" |
 | `deaths_here() -> int` | HUD | Deaths in `current_room` |
 | `current_room_name() -> String` | HUD | Name of `current_room`, or "nowhere" |
 
@@ -107,7 +107,8 @@ Sprite2D `Look` swaps texture by state; textures are constants at the top of the
 - Q within 48 px of a READY door: OPEN for `LURE_OPEN_SECONDS`, then COOLDOWN.
 - OPEN + monster touches it: `creature_fell()`, COOLDOWN. OPEN + player walks on: drop, COOLDOWN.
 - COOLDOWN lasts `DOOR_COOLDOWN_SECONDS`, then READY.
-- `player_on()`, `player_near()`, `hint_text()` are used by the HUD.
+- `player_on()`, `player_near()`, `hint_text()` are used by the HUD. `hint_text()`: READY "[E] Drop   [Q] Lure",
+  COOLDOWN "Cooling down... n" (whole seconds left), OPEN "" (no hint).
 
 ## Creature states (`creature.gd`)
 `CHASE` follow the player · `REST` faded and harmless (after respawn or after a fall) ·
@@ -142,7 +143,10 @@ Menu buttons use Godot's built-in `ui_accept` (Enter/Space) on the focused butto
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
-| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code: cells, deaths, messages, door hint, drop fade, death flash (0.15 s in, 0.6 s out) |
+| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (deaths in this room, used = full, unused = faded), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door). Centre: messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash (0.15 s in, 0.6 s out) |
+
+HUD icons: `CELL_ICON` = `art/objects/power_cell.png`, `SKULL_ICON` = `art/ui/skull.png` (16x16 placeholder; overwrite the
+file to swap). Icons are drawn at `ICON_SIZE` (24 px) whatever the image size. Font: Godot default (no pixel font in `fonts/`).
 
 Screen art: every screen scene has one `TextureRect` named `Background` (empty, stretch "keep aspect covered").
 Set its texture to swap in art. Behind it: `Placeholder` (title, solid colour) or `Dim` (overlays, black).

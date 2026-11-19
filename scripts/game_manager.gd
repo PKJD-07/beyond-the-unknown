@@ -46,12 +46,17 @@ var creature_room: Node = null     # room the monster is in
 var deaths_by_room := {}           # room name (String) -> deaths (int)
 var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's room
 var total_deaths := 0              # all deaths this run (for the win screen)
-var start_msec := 0                # clock time when the run started
-var end_msec := 0                  # clock time when the run ended (0 = still playing)
+var play_time := 0.0               # seconds played this run (stops on pause and at the end)
 
 
 func _ready() -> void:
 	start_new_game()
+
+
+## Run clock. GameManager pauses with the tree, so pause-menu time is not counted.
+func _process(delta: float) -> void:
+	if not is_over:
+		play_time += delta
 
 
 ## Reset everything. On restart call this, THEN reload the scene.
@@ -63,8 +68,7 @@ func start_new_game() -> void:
 	creature_room = null
 	deaths_by_room.clear()
 	total_deaths = 0
-	start_msec = Time.get_ticks_msec()
-	end_msec = 0
+	play_time = 0.0
 	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
 	cells_changed.emit(cells, CELLS_TO_EXIT)
 
@@ -172,10 +176,9 @@ func creature_speed_bonus() -> float:
 	return cells * CREATURE_SPEED_PER_CELL
 
 
-## Seconds since the run started. Stops counting when the game ends.
+## Whole seconds played this run (HUD timer, end screens).
 func play_time_seconds() -> int:
-	var now := end_msec if is_over else Time.get_ticks_msec()
-	return floori((now - start_msec) / 1000.0)  # whole seconds
+	return floori(play_time)
 
 
 ## Run time as "mm:ss", e.g. 75 seconds -> "01:15" (end screens).
@@ -223,6 +226,5 @@ func _random_other_room() -> Node:
 
 
 func _end(won: bool, reason: String) -> void:
-	is_over = true
-	end_msec = Time.get_ticks_msec()  # freeze the clock
+	is_over = true  # this also stops the clock (_process)
 	game_over.emit(won, reason)

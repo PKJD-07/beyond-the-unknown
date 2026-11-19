@@ -17,7 +17,9 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 ### Functions
 | Call | Who calls it | What it does |
 |---|---|---|
-| `start_new_game()` | main.gd on restart, then `get_tree().reload_current_scene()` | Reset all state (clears `risky_doors`) |
+| `start_new_game()` | `start_run()` | Reset all state (clears `risky_doors`) |
+| `start_run()` | title Start, Restart, Play again, pause Restart, R (main.gd) | Unpause, `start_new_game()`, change scene to `MAIN_SCENE` |
+| `go_to_title()` | end screens and pause menu Title | Unpause, change scene to `TITLE_SCENE` |
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
 | `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
 | `creature_entered_room(room)` | room.gd, monster entered | Set `creature_room` |
@@ -28,7 +30,8 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, checkpoint at that room's Checkpoint marker (corridor too), `player_dropped(landing, false)`, `creature_lost_track`. Risky: monster's room, `player_dropped(landing, true)`, no lost track. A risky door with the monster in the player's own room acts as normal (never lands you in the same room) |
 | `creature_fell()` | trap_door.gd, monster walked on an open door | Emit `creature_gone(CREATURE_GONE_SECONDS)` |
 | `creature_speed_bonus() -> float` | creature.gd (`CREATURE_BASE_SPEED + bonus`) | `cells * CREATURE_SPEED_PER_CELL` |
-| `play_time_seconds() -> int` | HUD end screen | Seconds since the run started; frozen once the game ends |
+| `play_time_seconds() -> int` | `play_time_text()` | Seconds since the run started; frozen once the game ends |
+| `play_time_text() -> String` | game over / win screens | Run time as "mm:ss" |
 | `deaths_here() -> int` | HUD | Deaths in `current_room` |
 | `current_room_name() -> String` | HUD | Name of `current_room`, or "nowhere" |
 
@@ -36,20 +39,21 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | Signal | Listeners |
 |---|---|
 | `checkpoint_saved(room_name: String)` | HUD (flash "Checkpoint") |
-| `player_died(deaths_here: int)` | HUD, audio |
+| `player_died(deaths_here: int)` | HUD (red flash "IT FOUND YOU", "Deaths in this room: n/3"), audio |
 | `player_respawned(position: Vector2)` | player (teleport after the die animation), creature (move to a far spawn) |
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
 | `creature_lost_track(seconds: float)` | creature (LOST: walk to a random spawn outside the player's room) |
 | `creature_gone(seconds: float)` | creature (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio |
 | `cells_changed(collected: int, needed: int)` | HUD (Cells n/3, "Cell n/3. It's getting faster."), audio (cell_pickup; collected 0 = restart, music starts again) |
 | `exit_unlocked` | exit door (turn green and pulse), HUD ("The exit is powered. RUN."), audio |
-| `game_over(won: bool, reason: String)` | HUD (end screen with time mm:ss and total deaths), audio |
+| `game_over(won: bool, reason: String)` | game_over_screen (lost) or win_screen (won), HUD (clears the message), audio |
 
 ### Constants (top of game_manager.gd)
 `PLAYER_SPEED = 150.0`, `CREATURE_BASE_SPEED = 70.0`, `RESPAWN_WAIT_SECONDS = 3.0`,
 `CELLS_TO_EXIT = 3`, `DEATHS_TO_LOSE = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
 `LOST_TRACK_SECONDS = 4.0`, `LURE_OPEN_SECONDS = 5.0`, `CREATURE_GONE_SECONDS = 6.0`,
-`CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1)
+`CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1).
+Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/main.tscn"`.
 
 ## Groups
 - `player`: the player body. Monster, doors, cells and exit find it by this group.
@@ -121,19 +125,27 @@ REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends a
 1 player, 2 walls, 3 monster, 4 pickups/doors. Rooms and trap doors mask 1 + 3.
 
 ## Inputs
-`move_up/down/left/right` (WASD + arrows), `interact` (E: use door), `lure` (Q: open door).
+`move_up/down/left/right` (WASD + arrows), `interact` (E: use door), `lure` (Q: open door), `pause` (Esc).
+Menu buttons use Godot's built-in `ui_accept` (Enter/Space) on the focused button; each screen focuses its first button when shown.
 
 ## Scenes
 | Scene | Script | Purpose |
 |---|---|---|
-| `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD. R restarts |
+| `scenes/title.tscn` | `title.gd` | **Main scene.** Title, subtitle, story, Start / Quit, controls line. Calls `AudioHooks.ensure_music()` |
+| `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD, GameOverScreen, WinScreen, PauseMenu. R restarts |
+| `scenes/game_over_screen.tscn` | `game_over_screen.gd` | CanvasLayer 15, hidden until `game_over(false)`: "LOST TO THE UNKNOWN", reason, time, total deaths, Restart / Title |
+| `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: "YOU ESCAPED", time, total deaths, cells, Play again / Title |
+| `scenes/pause_menu.tscn` | `pause_menu.gd` | CanvasLayer 20, process_mode Always. Esc sets `get_tree().paused` (not after game over): Resume / Restart / Title |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |
 | `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states. `Growl` AudioStreamPlayer2D (loop, max_distance 600, SFX bus), stopped while GONE |
 | `scenes/room.tscn` | `room.gd` | Room Area2D + Checkpoint and Landing markers |
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
-| (in main.tscn) | `hud.gd` | CanvasLayer built in code: cells, deaths, messages, door hint, drop fade, end screen |
+| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code: cells, deaths, messages, door hint, drop fade, death flash (0.15 s in, 0.6 s out) |
+
+Screen art: every screen scene has one `TextureRect` named `Background` (empty, stretch "keep aspect covered").
+Set its texture to swap in art. Behind it: `Placeholder` (title, solid colour) or `Dim` (overlays, black).
 | (autoload) | `audio_hooks.gd` | All sounds: music, footsteps, heartbeat, one-shots on GameManager signals (see Audio) |
 
 ## Audio (`audio_hooks.gd`, autoload `AudioHooks`)
@@ -141,6 +153,9 @@ REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends a
 - Loops (import `loop=true`): bgm (Music bus, fades out on game over / win), footstep (while player velocity != 0,
   random pitch 0.95-1.05 per start), heartbeat (by monster distance: silent > 400 px, loudest < 100 px), growl (on the creature).
   One-shot .wavs import with loop disabled.
+- `ensure_music()`: title screen; starts bgm if stopped or fading out, otherwise leaves it playing.
+  Note: `start_new_game()` emits `cells_changed(0)`, so Start restarts bgm from the beginning.
+- AudioHooks is pausable, so all sounds pause with the pause menu.
 - `play_sfx(name)`: play a one-shot by name. trap_door.gd calls `play_sfx("denied")` on E/Q while COOLDOWN.
 - `creature_returned()`: creature.gd `_emerge()` calls it; plays monster_return and turns the growl back on.
 - land (+ risky_sting if risky) plays `LAND_DELAY_SECONDS` (0.4 s) after `player_dropped`, when the HUD fade is over.

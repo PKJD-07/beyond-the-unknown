@@ -8,8 +8,7 @@ func _ready() -> void:
 	GameManager.pick_risky_doors()
 
 
-## R restarts: reset GameManager first, then reload the scene.
+## R restarts (start_run resets GameManager, then reloads this scene).
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
-		GameManager.start_new_game()
-		get_tree().reload_current_scene()
+		GameManager.start_run()

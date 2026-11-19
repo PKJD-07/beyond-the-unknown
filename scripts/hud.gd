@@ -1,21 +1,25 @@
 extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
 ## Top-left: room, deaths in this room, power cells.
-## Center: short messages ("Checkpoint", "Caught!") and the end screen.
-## Bottom: trap door hint. Full screen: black fade when the player drops.
+## Center: short messages ("Checkpoint", "It fell!").
+## Bottom: trap door hint. Full screen: black fade when the player drops,
+## red flash when the player is caught. End screens and pause are their own scenes.
 
 const MESSAGE_SECONDS := 1.5
 const FADE_IN_SECONDS := 0.1   # to black...
 const FADE_OUT_SECONDS := 0.3  # ...and back (0.4 s in total)
+const FLASH_IN_SECONDS := 0.15  # death flash: to red...
+const FLASH_OUT_SECONDS := 0.6  # ...and back
+const FLASH_COLOR := Color(0.6, 0.0, 0.0, 0.85)
 
 var _status: Label
 var _hint: Label
 var _fade: ColorRect
 var _message: Label
 var _message_tween: Tween
-var _end_panel: PanelContainer
-var _end_title: Label
-var _end_text: Label
+var _flash: ColorRect      # red screen; its text labels are children, so they fade with it
+var _flash_deaths: Label   # "Deaths in this room: n/3"
+var _flash_tween: Tween
 
 
 func _ready() -> void:
@@ -74,26 +78,30 @@ func _build_ui() -> void:
 	_message.visible = false
 	add_child(_message)
 
-	_end_panel = PanelContainer.new()
-	_end_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_end_panel.custom_minimum_size = Vector2(480, 200)
-	_end_panel.position = Vector2(-240, -100)
-	_end_panel.visible = false
-	add_child(_end_panel)
+	# Red death flash, on top of everything else in the HUD.
+	_flash = ColorRect.new()
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.color = FLASH_COLOR
+	_flash.modulate.a = 0.0
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash)
 
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_end_panel.add_child(box)
+	var flash_box := VBoxContainer.new()
+	flash_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	flash_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.add_child(flash_box)
 
-	_end_title = Label.new()
-	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end_title.add_theme_font_size_override("font_size", 36)
-	box.add_child(_end_title)
+	var flash_title := Label.new()
+	flash_title.text = "IT FOUND YOU"
+	flash_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flash_title.add_theme_font_size_override("font_size", 64)
+	flash_box.add_child(flash_title)
 
-	_end_text = Label.new()
-	_end_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_end_text)
+	_flash_deaths = Label.new()
+	_flash_deaths.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flash_deaths.add_theme_font_size_override("font_size", 24)
+	flash_box.add_child(_flash_deaths)
 
 
 func _refresh_status() -> void:
@@ -121,7 +129,9 @@ func _on_checkpoint_saved(room_name: String) -> void:
 
 func _on_player_died(deaths_here: int) -> void:
 	_refresh_status()
-	_show_message("Caught! %d/%d in this room" % [deaths_here, GameManager.DEATHS_TO_LOSE])
+	_message.visible = false  # the flash has its own text
+	_flash_deaths.text = "Deaths in this room: %d/%d" % [deaths_here, GameManager.DEATHS_TO_LOSE]
+	_flash_red()
 
 
 func _on_player_dropped(_position: Vector2, risky: bool) -> void:
@@ -135,6 +145,16 @@ func _on_player_dropped(_position: Vector2, risky: bool) -> void:
 
 func _on_creature_gone(_seconds: float) -> void:
 	_show_message("It fell!")
+
+
+## Red flash: fade in fast, fade out slower. The respawn runs as before (player.gd).
+func _flash_red() -> void:
+	if _flash_tween:
+		_flash_tween.kill()  # a new death restarts the flash
+	_flash.modulate.a = 0.0
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash, "modulate:a", 1.0, FLASH_IN_SECONDS)
+	_flash_tween.tween_property(_flash, "modulate:a", 0.0, FLASH_OUT_SECONDS)
 
 
 ## Quick fade to black and back.
@@ -155,15 +175,6 @@ func _on_exit_unlocked() -> void:
 	_show_message("The exit is powered. RUN.")
 
 
-func _on_game_over(won: bool, reason: String) -> void:
+## The end screen is its own scene (game_over_screen / win_screen); just clear the middle.
+func _on_game_over(_won: bool, _reason: String) -> void:
 	_message.visible = false
-	_end_title.text = "YOU ESCAPED" if won else "GAME OVER"
-	_end_text.text = "%s\n\nTime: %s    Deaths: %d\n\nPress R to restart" % [
-		reason, _time_text(GameManager.play_time_seconds()), GameManager.total_deaths]
-	_end_panel.visible = true
-
-
-## 75 seconds -> "01:15" (minutes:seconds).
-func _time_text(seconds: int) -> String:
-	var minutes := floori(seconds / 60.0)
-	return "%02d:%02d" % [minutes, seconds % 60]

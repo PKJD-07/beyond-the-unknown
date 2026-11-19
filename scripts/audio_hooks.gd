@@ -122,6 +122,14 @@ func _start_music() -> void:
 	_music.play()
 
 
+## Title screen calls this. Starts the music if it stopped or is fading out
+## (after a win or game over). If it is playing, it keeps going without a jump.
+func ensure_music() -> void:
+	var fading := _music_tween != null and _music_tween.is_running()
+	if fading or not _music.playing:
+		_start_music()
+
+
 ## Fade the music out, then stop it.
 func _fade_out_music() -> void:
 	if _music_tween:

@@ -33,6 +33,10 @@ const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 # ---- Level ----
 const CORRIDOR_ROOM_NAME := "Main Corridor"  # checkpoint here is in front of the doorway used
 
+# ---- Scenes ----
+const TITLE_SCENE := "res://scenes/title.tscn"
+const MAIN_SCENE := "res://scenes/main.tscn"
+
 # ---- State ----
 var cells := 0
 var is_over := false
@@ -63,6 +67,19 @@ func start_new_game() -> void:
 	end_msec = 0
 	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
 	cells_changed.emit(cells, CELLS_TO_EXIT)
+
+
+## Start a fresh run: title Start, Restart, Play again, pause Restart and R.
+func start_run() -> void:
+	get_tree().paused = false  # we may come from the pause menu
+	start_new_game()
+	get_tree().change_scene_to_file(MAIN_SCENE)
+
+
+## Back to the title screen (end screens and pause menu).
+func go_to_title() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file(TITLE_SCENE)
 
 
 ## main.gd calls this in _ready, when all trap doors exist.
@@ -159,6 +176,13 @@ func creature_speed_bonus() -> float:
 func play_time_seconds() -> int:
 	var now := end_msec if is_over else Time.get_ticks_msec()
 	return floori((now - start_msec) / 1000.0)  # whole seconds
+
+
+## Run time as "mm:ss", e.g. 75 seconds -> "01:15" (end screens).
+func play_time_text() -> String:
+	var seconds := play_time_seconds()
+	var minutes := floori(seconds / 60.0)
+	return "%02d:%02d" % [minutes, seconds % 60]
 
 
 ## trap_door.gd calls this when the player drops through a door (E, or walking onto an open one).

@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" path="res://scenes/room.tscn" id="6_room"]
 [ext_resource type="PackedScene" path="res://scenes/trap_door.tscn" id="7_trap"]
 [ext_resource type="PackedScene" path="res://scenes/power_cell.tscn" id="8_cell"]
+[ext_resource type="PackedScene" path="res://scenes/game_over_screen.tscn" id="9_game_over"]
+[ext_resource type="PackedScene" path="res://scenes/win_screen.tscn" id="10_win"]
+[ext_resource type="PackedScene" path="res://scenes/pause_menu.tscn" id="11_pause"]
 [ext_resource type="Texture2D" path="res://art/rooms/crew_quarters.png" id="bg_crew_quarters"]
 [ext_resource type="Texture2D" path="res://art/rooms/medical_bay.png" id="bg_medical_bay"]
 [ext_resource type="Texture2D" path="res://art/rooms/security_room.png" id="bg_security_room"]
@@ -1436,3 +1439,9 @@ limit_bottom = 384
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")
+
+[node name="GameOverScreen" parent="." instance=ExtResource("9_game_over")]
+
+[node name="WinScreen" parent="." instance=ExtResource("10_win")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("11_pause")]

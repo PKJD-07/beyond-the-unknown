@@ -15,3 +15,5 @@ script = ExtResource("1")
 shape = SubResource("Shape_room")
 
 [node name="Checkpoint" type="Marker2D" parent="."]
+
+[node name="Landing" type="Marker2D" parent="."]

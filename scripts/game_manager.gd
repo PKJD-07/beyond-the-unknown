@@ -20,11 +20,12 @@ const SPEED_PER_CELL := 15.0         # monster gets faster per cell (Phase D)
 const CELLS_TO_EXIT := 3
 const DEATHS_TO_LOSE := 3            # deaths in the SAME room
 const RESPAWN_WAIT_SECONDS := 3.0    # monster waits after the player respawns
-const LOST_TRACK_SECONDS := 4.0      # Phase C
-const LURE_OPEN_SECONDS := 5.0       # Phase C
-const CREATURE_GONE_SECONDS := 6.0   # Phase C
-const DOOR_COOLDOWN_SECONDS := 12.0  # Phase C
-const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1 (Phase C)
+const LOST_TRACK_SECONDS := 4.0      # monster wanders after a normal drop
+const LURE_OPEN_SECONDS := 5.0       # Q keeps a door open this long
+const CREATURE_GONE_SECONDS := 6.0   # monster is gone after falling in
+const CREATURE_RETURN_WAIT_SECONDS := 3.0  # then it waits this long before chasing
+const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
+const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 
 # ---- State ----
 var cells := 0
@@ -33,6 +34,7 @@ var checkpoint := Vector2.ZERO
 var current_room: Node = null      # room the player is in
 var creature_room: Node = null     # room the monster is in
 var deaths_by_room := {}           # room name (String) -> deaths (int)
+var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's room
 
 
 func _ready() -> void:
@@ -47,7 +49,22 @@ func start_new_game() -> void:
 	current_room = null
 	creature_room = null
 	deaths_by_room.clear()
+	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
 	cells_changed.emit(cells, CELLS_TO_EXIT)
+
+
+## main.gd calls this in _ready, when all trap doors exist.
+## (start_new_game runs before the new scene is loaded, so it can't see the doors.)
+## Picks 1 in RISKY_DOOR_RATIO doors at random, at least 1.
+func pick_risky_doors() -> void:
+	risky_doors.clear()
+	var doors := get_tree().get_nodes_in_group("trap_door")
+	if doors.is_empty():
+		return
+	doors.shuffle()
+	var count := maxi(1, floori(doors.size() / float(RISKY_DOOR_RATIO)))
+	for i in count:
+		risky_doors.append(doors[i])
 
 
 ## room.gd calls this when the player walks into a room. Saves a checkpoint.
@@ -114,14 +131,38 @@ func creature_speed_bonus() -> float:
 	return cells * SPEED_PER_CELL
 
 
-## trap_door.gd calls this on E. Stub until Phase C.
-func drop_player(_door: Node) -> void:
-	pass
+## trap_door.gd calls this when the player drops through a door (E, or walking onto an open one).
+## Normal door: land in a random other room, and the monster loses track.
+## Risky door: land in the monster's room, and it keeps chasing.
+func drop_player(door: Node) -> void:
+	if is_over:
+		return
+	var risky := risky_doors.has(door) and creature_room != null
+	var target: Node = creature_room if risky else _random_other_room()
+	if target == null:
+		return  # no rooms in the level
+	enter_room(target)  # saves the checkpoint in the landing room
+	player_dropped.emit(target.landing_position(), risky)
+	if not risky:
+		creature_lost_track.emit(LOST_TRACK_SECONDS)
 
 
-## trap_door.gd calls this when the monster falls into a lured door. Stub until Phase C.
+## trap_door.gd calls this when the monster walks onto an open (lured) door.
 func creature_fell() -> void:
-	pass
+	if is_over:
+		return
+	creature_gone.emit(CREATURE_GONE_SECONDS)
+
+
+## Any room except the one the player is in now.
+func _random_other_room() -> Node:
+	var choices: Array[Node] = []
+	for room in get_tree().get_nodes_in_group("room"):
+		if room != current_room:
+			choices.append(room)
+	if choices.is_empty():
+		return current_room
+	return choices.pick_random()
 
 
 func _end(won: bool, reason: String) -> void:

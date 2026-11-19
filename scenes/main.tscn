@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/exit_door.tscn" id="4_exit"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/room.tscn" id="6_room"]
+[ext_resource type="PackedScene" path="res://scenes/trap_door.tscn" id="7_trap"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_jyhfs"]
 vertices = PackedVector2Array(182, -448, 182, -184, 22, -184, -182, -448, 22, -132, 182, -132, 182, -22, 234, -22, 234, -132, 598, -132, 598, 132, 234, 132, 234, 22, 182, 22, -22, -132, 182, 132, 22, 132, -182, -22, 22, 184, 182, 184, 182, 448, -182, 448, -182, 184, -22, 184, -22, 132, -182, 132, -182, 22, -234, 22, -234, 132, -598, 132, -598, -132, -234, -132, -234, -22, -182, -132, -22, -184, -182, -184)
@@ -481,11 +482,17 @@ color = Color(0.36, 0.38, 0.44, 1)
 
 [node name="Hub" parent="Rooms" instance=ExtResource("6_room")]
 
+[node name="Landing" parent="Rooms/Hub" index="2"]
+position = Vector2(-130, -80)
+
 [node name="North" parent="Rooms" instance=ExtResource("6_room")]
 position = Vector2(0, -316)
 
 [node name="Checkpoint" parent="Rooms/North" index="1"]
 position = Vector2(-120, 0)
+
+[node name="Landing" parent="Rooms/North" index="2"]
+position = Vector2(-130, -70)
 
 [node name="South" parent="Rooms" instance=ExtResource("6_room")]
 position = Vector2(0, 316)
@@ -493,17 +500,26 @@ position = Vector2(0, 316)
 [node name="Checkpoint" parent="Rooms/South" index="1"]
 position = Vector2(-120, 0)
 
+[node name="Landing" parent="Rooms/South" index="2"]
+position = Vector2(-130, -60)
+
 [node name="East" parent="Rooms" instance=ExtResource("6_room")]
 position = Vector2(416, 0)
 
 [node name="Checkpoint" parent="Rooms/East" index="1"]
 position = Vector2(0, -80)
 
+[node name="Landing" parent="Rooms/East" index="2"]
+position = Vector2(100, -90)
+
 [node name="West" parent="Rooms" instance=ExtResource("6_room")]
 position = Vector2(-416, 0)
 
 [node name="Checkpoint" parent="Rooms/West" index="1"]
 position = Vector2(0, -80)
+
+[node name="Landing" parent="Rooms/West" index="2"]
+position = Vector2(-100, -90)
 
 [node name="Spawns" type="Node2D" parent="." unique_id=400126073]
 
@@ -521,6 +537,23 @@ position = Vector2(416, 0)
 
 [node name="SpawnWest" type="Marker2D" parent="Spawns" unique_id=790126594 groups=["creature_spawn"]]
 position = Vector2(-416, 0)
+
+[node name="TrapDoors" type="Node2D" parent="."]
+
+[node name="TrapHub" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-130, 90)
+
+[node name="TrapNorth" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(130, -380)
+
+[node name="TrapSouth" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(130, 260)
+
+[node name="TrapEast" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(510, 90)
+
+[node name="TrapWest" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-510, 90)
 
 [node name="ExitDoor" parent="." instance=ExtResource("4_exit")]
 position = Vector2(0, 442)

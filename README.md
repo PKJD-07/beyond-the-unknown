@@ -2,10 +2,19 @@
 
 PixelForge 2026 · Theme: **THE UNKNOWN** · DSATM, Bengaluru
 
-You are trapped in an abandoned research station with a creature whose mind you cannot see.
-Each encounter you choose **Offer, Hide or Attack**. The creature secretly plays one of three
-strategies (Mirror = Tit-for-Tat, Grudge = Grim Trigger, Chaos = random) and changes its mind
-each night. Collect fragments, read the journal, and escape.
+You are trapped in an abandoned research station with a monster that hunts you room by room.
+Collect **3 power cells** to unlock the exit and escape. Every cell makes the monster faster.
+
+- **Checkpoints:** entering a room saves your checkpoint. If the monster catches you, you
+  respawn there. Get caught **3 times in the same room** and it's game over.
+- **Trap doors:** every room has one. Stand on a ready door and press **E** to drop into a
+  random other room; the monster loses track of you for a few seconds. Or press **Q** next to
+  it to open it as a lure: if the monster walks onto it, it falls in and is gone for a while.
+  (If you walk onto an open door yourself, you drop too.) A used door needs 12 s to cool down.
+- **The unknown:** some doors are secretly risky. You won't know which until you drop...
+  right into the monster's lair.
+
+Door colours: dark brown = ready · black with a red edge = open · grey = cooling down.
 
 ## Run it
 1. Install **Godot 4.7** (standard version, not .NET).
@@ -13,7 +22,12 @@ each night. Collect fragments, read the journal, and escape.
 3. Press **F5**.
 
 ## Controls
-WASD move · E interact · J journal · F9 (demo) force the Mirror mind
+| Key | Action |
+|---|---|
+| WASD / arrows | Move |
+| E | Drop through the trap door you're standing on |
+| Q | Open a nearby trap door as a lure |
+| R | Restart |
 
 ## Team and ownership
 | Role | Owns |
@@ -23,7 +37,7 @@ WASD move · E interact · J journal · F9 (demo) force the Mirror mind
 | Art + UI | `art/`, `fonts/`, UI theme and layouts |
 | Design + Audio | `audio/`, `docs/`, story text, credits |
 
-See `docs/CONTRACT.md` for how the map and encounter system connect.
+See `docs/CONTRACT.md` for the architecture (GameManager API, groups, scenes).
 
 ## Credits
 See `CREDITS.md`.

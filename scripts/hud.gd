@@ -2,10 +2,15 @@ extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
 ## Top-left: room, deaths in this room, power cells.
 ## Center: short messages ("Checkpoint", "Caught!") and the end screen.
+## Bottom: trap door hint. Full screen: black fade when the player drops.
 
 const MESSAGE_SECONDS := 1.5
+const FADE_IN_SECONDS := 0.1   # to black...
+const FADE_OUT_SECONDS := 0.3  # ...and back (0.4 s in total)
 
 var _status: Label
+var _hint: Label
+var _fade: ColorRect
 var _message: Label
 var _message_tween: Tween
 var _end_panel: PanelContainer
@@ -18,15 +23,46 @@ func _ready() -> void:
 	_build_ui()
 	GameManager.checkpoint_saved.connect(_on_checkpoint_saved)
 	GameManager.player_died.connect(_on_player_died)
+	GameManager.player_dropped.connect(_on_player_dropped)
+	GameManager.creature_gone.connect(_on_creature_gone)
 	GameManager.cells_changed.connect(_on_cells_changed)
 	GameManager.game_over.connect(_on_game_over)
 	_refresh_status()
+
+
+## Every frame: show the hint of the trap door the player is near, if any.
+func _process(_delta: float) -> void:
+	_hint.text = ""
+	if GameManager.is_over:
+		return
+	for node in get_tree().get_nodes_in_group("trap_door"):
+		var door := node as TrapDoor
+		if door.player_near():
+			_hint.text = door.hint_text()
+			return
 
 
 func _build_ui() -> void:
 	_status = Label.new()
 	_status.position = Vector2(16, 12)
 	add_child(_status)
+
+	_hint = Label.new()
+	_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_hint.offset_bottom = -40.0  # a little above the bottom edge
+	_hint.add_theme_font_size_override("font_size", 22)
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_hint)
+
+	# Black screen for the fall. Added before the message so text stays on top.
+	_fade = ColorRect.new()
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.color = Color.BLACK
+	_fade.modulate.a = 0.0
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
 
 	_message = Label.new()
 	_message.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -85,6 +121,26 @@ func _on_checkpoint_saved(room_name: String) -> void:
 func _on_player_died(deaths_here: int) -> void:
 	_refresh_status()
 	_show_message("Caught! %d/%d in this room" % [deaths_here, GameManager.DEATHS_TO_LOSE])
+
+
+func _on_player_dropped(_position: Vector2, risky: bool) -> void:
+	_refresh_status()
+	_fade_black()
+	if risky:
+		_show_message("...right into its lair.")
+	else:
+		_show_message("You fell into the unknown...")
+
+
+func _on_creature_gone(_seconds: float) -> void:
+	_show_message("It fell!")
+
+
+## Quick fade to black and back.
+func _fade_black() -> void:
+	var tween := create_tween()
+	tween.tween_property(_fade, "modulate:a", 1.0, FADE_IN_SECONDS)
+	tween.tween_property(_fade, "modulate:a", 0.0, FADE_OUT_SECONDS)
 
 
 func _on_cells_changed(_collected: int, _needed: int) -> void:

@@ -11,8 +11,8 @@ gradient = SubResource("Gradient_red")
 width = 32
 height = 32
 
-[sub_resource type="RectangleShape2D" id="Shape_body"]
-size = Vector2(28, 28)
+[sub_resource type="CircleShape2D" id="Shape_body"]
+radius = 14.0
 
 [sub_resource type="RectangleShape2D" id="Shape_touch"]
 size = Vector2(36, 36)

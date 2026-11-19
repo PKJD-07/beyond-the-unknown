@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_0wfyh"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/creature.tscn" id="3_creature"]
 [ext_resource type="PackedScene" path="res://scenes/exit_door.tscn" id="4_exit"]
@@ -9,578 +9,1266 @@
 [ext_resource type="PackedScene" path="res://scenes/trap_door.tscn" id="7_trap"]
 [ext_resource type="PackedScene" path="res://scenes/power_cell.tscn" id="8_cell"]
 
-[sub_resource type="NavigationPolygon" id="NavigationPolygon_jyhfs"]
-vertices = PackedVector2Array(182, -448, 182, -184, 22, -184, -182, -448, 22, -132, 182, -132, 182, -22, 234, -22, 234, -132, 598, -132, 598, 132, 234, 132, 234, 22, 182, 22, -22, -132, 182, 132, 22, 132, -182, -22, 22, 184, 182, 184, 182, 448, -182, 448, -182, 184, -22, 184, -22, 132, -182, 132, -182, 22, -234, 22, -234, 132, -598, 132, -598, -132, -234, -132, -234, -22, -182, -132, -22, -184, -182, -184)
-polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6), PackedInt32Array(7, 8, 9, 10), PackedInt32Array(10, 11, 12), PackedInt32Array(7, 10, 12, 6), PackedInt32Array(6, 12, 13, 4), PackedInt32Array(14, 4, 13, 15, 16, 17), PackedInt32Array(18, 19, 20, 21), PackedInt32Array(21, 22, 23), PackedInt32Array(18, 21, 23, 16), PackedInt32Array(16, 23, 24), PackedInt32Array(24, 25, 26), PackedInt32Array(27, 28, 29, 30), PackedInt32Array(30, 31, 32), PackedInt32Array(27, 30, 32, 26), PackedInt32Array(24, 26, 32, 17, 16), PackedInt32Array(17, 33, 14), PackedInt32Array(34, 35, 3), PackedInt32Array(34, 3, 2, 4), PackedInt32Array(14, 34, 4)])
-outlines = Array[PackedVector2Array]([PackedVector2Array(-200, -150, 200, -150, 200, 150, -200, 150), PackedVector2Array(-200, -466, 200, -466, 200, -166, -200, -166), PackedVector2Array(-200, 166, 200, 166, 200, 466, -200, 466), PackedVector2Array(216, -150, 616, -150, 616, 150, 216, 150), PackedVector2Array(-616, -150, -216, -150, -216, 150, -616, 150), PackedVector2Array(-40, -166, 40, -166, 40, -150, -40, -150), PackedVector2Array(-40, 150, 40, 150, 40, 166, -40, 166), PackedVector2Array(200, -40, 216, -40, 216, 40, 200, 40), PackedVector2Array(-216, -40, -200, -40, -200, 40, -216, 40)])
+[sub_resource type="NavigationPolygon" id="NavPoly"]
+vertices = PackedVector2Array(-532, -308, -442, -308, -442, -94, -602, -94, -230, -94, -390, -94, -390, -308, -300, -308, -300, -358, -116, -358, -116, -308, -186, -94, -26, -308, -26, -94, -230, -42, -186, -42, 186, -94, 26, -94, 26, -318, 116, -318, 300, -308, 116, -358, 300, -358, 390, -308, 390, -94, 230, -94, 186, -42, 230, -42, 602, -94, 442, -94, 442, -298, 502, -298, 502, -358, 746, -358, 746, -298, 646, -94, 806, -298, 806, -94, 602, -42, 646, -42, 806, -42, 806, 42, 646, 42, 602, 42, 646, 94, 806, 94, 806, 298, 726, 298, 726, 358, 522, 358, 522, 298, 602, 94, 442, 298, 442, 94, 230, 42, 186, 42, 230, 94, 390, 94, 390, 298, 320, 298, 320, 358, 126, 358, 126, 308, 186, 94, 26, 308, 26, 94, -186, 42, -230, 42, -186, 94, -26, 94, -26, 308, -136, 308, -136, 358, -300, 358, -300, 308, -230, 94, -390, 308, -390, 94, -602, -42, -602, 42, -602, 94, -442, 94, -442, 248, -532, 248, -532, 358, -806, 358, -806, 94, -646, 94, -646, 42, -646, -42, -806, 42, -806, -42, -646, -94, -806, -94, -806, -308, -716, -308, -716, -358, -532, -358)
+polygons = Array[PackedInt32Array]([PackedInt32Array(0, 1, 2, 3), PackedInt32Array(4, 5, 6, 7), PackedInt32Array(4, 7, 8, 9, 10, 11), PackedInt32Array(10, 12, 13, 11), PackedInt32Array(14, 4, 11, 15), PackedInt32Array(16, 17, 18, 19, 20), PackedInt32Array(19, 21, 22, 20), PackedInt32Array(20, 23, 24, 25), PackedInt32Array(16, 20, 25, 26), PackedInt32Array(26, 25, 27), PackedInt32Array(28, 29, 30, 31), PackedInt32Array(28, 31, 32, 33, 34, 35), PackedInt32Array(34, 36, 37, 35), PackedInt32Array(38, 28, 35, 39), PackedInt32Array(39, 40, 41, 42), PackedInt32Array(38, 39, 42, 43), PackedInt32Array(44, 45, 46, 47), PackedInt32Array(44, 47, 48, 49, 50, 51), PackedInt32Array(50, 52, 53, 51), PackedInt32Array(42, 44, 51, 43), PackedInt32Array(27, 38, 43, 54), PackedInt32Array(26, 27, 54, 55), PackedInt32Array(56, 57, 58, 59), PackedInt32Array(56, 59, 60, 61, 62, 63), PackedInt32Array(62, 64, 65, 63), PackedInt32Array(54, 56, 63, 55), PackedInt32Array(15, 26, 55, 66), PackedInt32Array(14, 15, 66, 67), PackedInt32Array(68, 69, 70, 71), PackedInt32Array(68, 71, 72, 73, 74, 75), PackedInt32Array(74, 76, 77, 75), PackedInt32Array(66, 68, 75, 67), PackedInt32Array(78, 14, 67, 79), PackedInt32Array(80, 81, 82, 83), PackedInt32Array(83, 84, 85, 86, 87), PackedInt32Array(80, 83, 87), PackedInt32Array(79, 80, 87, 88), PackedInt32Array(78, 79, 88, 89), PackedInt32Array(88, 90, 91, 89), PackedInt32Array(3, 78, 89, 92), PackedInt32Array(92, 93, 94, 95), PackedInt32Array(95, 96, 97, 0, 3, 92)])
+outlines = Array[PackedVector2Array]([PackedVector2Array(-824, -376, 824, -376, 824, 376, -824, 376)])
 parsed_geometry_type = 1
 parsed_collision_mask = 2
 agent_radius = 18.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tbgi4"]
-size = Vector2(176, 16)
+[sub_resource type="RectangleShape2D" id="Rect_1680x16"]
+size = Vector2(1680, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tefeu"]
-size = Vector2(176, 16)
+[sub_resource type="RectangleShape2D" id="Rect_16x752"]
+size = Vector2(16, 752)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_o6xl0"]
-size = Vector2(176, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_tipki"]
-size = Vector2(176, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_85g3d"]
-size = Vector2(16, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_choun"]
-size = Vector2(16, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_ya4ey"]
-size = Vector2(16, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_eb6dy"]
-size = Vector2(16, 110)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_trceg"]
-size = Vector2(432, 16)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_a8y0u"]
+[sub_resource type="RectangleShape2D" id="Rect_16x300"]
 size = Vector2(16, 300)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jkv2x"]
-size = Vector2(16, 300)
+[sub_resource type="RectangleShape2D" id="Rect_160x16"]
+size = Vector2(160, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jbj1t"]
-size = Vector2(432, 16)
+[sub_resource type="RectangleShape2D" id="Rect_336x16"]
+size = Vector2(336, 16)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_muem4"]
-size = Vector2(16, 300)
+[sub_resource type="RectangleShape2D" id="Rect_90x50"]
+size = Vector2(90, 50)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dp3eg"]
-size = Vector2(16, 300)
+[sub_resource type="RectangleShape2D" id="Rect_90x40"]
+size = Vector2(90, 40)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_0ld40"]
-size = Vector2(16, 332)
+[sub_resource type="RectangleShape2D" id="Rect_60x60"]
+size = Vector2(60, 60)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_gqmmt"]
-size = Vector2(416, 16)
+[sub_resource type="RectangleShape2D" id="Rect_90x110"]
+size = Vector2(90, 110)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_yc10j"]
-size = Vector2(416, 16)
+[sub_resource type="RectangleShape2D" id="Rect_110x50"]
+size = Vector2(110, 50)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jscy8"]
-size = Vector2(16, 332)
+[sub_resource type="RectangleShape2D" id="Rect_100x50"]
+size = Vector2(100, 50)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pm3ni"]
-size = Vector2(416, 16)
+[sub_resource type="RectangleShape2D" id="Rect_70x60"]
+size = Vector2(70, 60)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y6deb"]
-size = Vector2(416, 16)
+[sub_resource type="RectangleShape2D" id="Rect_80x60"]
+size = Vector2(80, 60)
 
-[node name="Main" type="Node2D" unique_id=998089823]
+[sub_resource type="RectangleShape2D" id="Shape_corridor"]
+size = Vector2(1616, 88)
+
+[node name="Main" type="Node2D"]
 script = ExtResource("2_main")
 
-[node name="Floors" type="Node2D" parent="." unique_id=297457545]
+[node name="Floors" type="Node2D" parent="."]
 
-[node name="HubFloor" type="ColorRect" parent="Floors" unique_id=577531371]
-offset_left = -200.0
+[node name="CrewQuarters" type="ColorRect" parent="Floors"]
+offset_left = -824.0
+offset_top = -376.0
+offset_right = -424.0
+offset_bottom = -76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="CrewQuartersDoor" type="ColorRect" parent="Floors"]
+offset_left = -664.0
+offset_top = -76.0
+offset_right = -584.0
+offset_bottom = -60.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="MedicalBay" type="ColorRect" parent="Floors"]
+offset_left = -408.0
+offset_top = -376.0
+offset_right = -8.0
+offset_bottom = -76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="MedicalBayDoor" type="ColorRect" parent="Floors"]
+offset_left = -248.0
+offset_top = -76.0
+offset_right = -168.0
+offset_bottom = -60.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="SecurityRoom" type="ColorRect" parent="Floors"]
+offset_left = 8.0
+offset_top = -376.0
+offset_right = 408.0
+offset_bottom = -76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="SecurityRoomDoor" type="ColorRect" parent="Floors"]
+offset_left = 168.0
+offset_top = -76.0
+offset_right = 248.0
+offset_bottom = -60.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="StorageRoom" type="ColorRect" parent="Floors"]
+offset_left = 424.0
+offset_top = -376.0
+offset_right = 824.0
+offset_bottom = -76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="StorageRoomDoor" type="ColorRect" parent="Floors"]
+offset_left = 584.0
+offset_top = -76.0
+offset_right = 664.0
+offset_bottom = -60.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="EscapePod" type="ColorRect" parent="Floors"]
+offset_left = -824.0
+offset_top = 76.0
+offset_right = -424.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="EscapePodDoor" type="ColorRect" parent="Floors"]
+offset_left = -664.0
+offset_top = 60.0
+offset_right = -584.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="ControlRoom" type="ColorRect" parent="Floors"]
+offset_left = -408.0
+offset_top = 76.0
+offset_right = -8.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="ControlRoomDoor" type="ColorRect" parent="Floors"]
+offset_left = -248.0
+offset_top = 60.0
+offset_right = -168.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="Laboratory" type="ColorRect" parent="Floors"]
+offset_left = 8.0
+offset_top = 76.0
+offset_right = 408.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="LaboratoryDoor" type="ColorRect" parent="Floors"]
+offset_left = 168.0
+offset_top = 60.0
+offset_right = 248.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="EngineRoom" type="ColorRect" parent="Floors"]
+offset_left = 424.0
+offset_top = 76.0
+offset_right = 824.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="EngineRoomDoor" type="ColorRect" parent="Floors"]
+offset_left = 584.0
+offset_top = 60.0
+offset_right = 664.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="MainCorridor" type="ColorRect" parent="Floors"]
+offset_left = -824.0
+offset_top = -60.0
+offset_right = 824.0
+offset_bottom = 60.0
+mouse_filter = 2
+color = Color(0.1, 0.1, 0.13, 1)
+
+[node name="RoomNames" type="Node2D" parent="Floors"]
+
+[node name="CrewQuarters" type="Label" parent="Floors/RoomNames"]
+offset_left = -774.0
+offset_top = -241.0
+offset_right = -474.0
+offset_bottom = -211.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "CREW QUARTERS"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="MedicalBay" type="Label" parent="Floors/RoomNames"]
+offset_left = -358.0
+offset_top = -241.0
+offset_right = -58.0
+offset_bottom = -211.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "MEDICAL BAY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="SecurityRoom" type="Label" parent="Floors/RoomNames"]
+offset_left = 58.0
+offset_top = -241.0
+offset_right = 358.0
+offset_bottom = -211.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "SECURITY ROOM"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="StorageRoom" type="Label" parent="Floors/RoomNames"]
+offset_left = 474.0
+offset_top = -241.0
+offset_right = 774.0
+offset_bottom = -211.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "STORAGE ROOM"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="EscapePod" type="Label" parent="Floors/RoomNames"]
+offset_left = -774.0
+offset_top = 211.0
+offset_right = -474.0
+offset_bottom = 241.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "ESCAPE POD"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ControlRoom" type="Label" parent="Floors/RoomNames"]
+offset_left = -358.0
+offset_top = 211.0
+offset_right = -58.0
+offset_bottom = 241.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "CONTROL ROOM"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Laboratory" type="Label" parent="Floors/RoomNames"]
+offset_left = 58.0
+offset_top = 211.0
+offset_right = 358.0
+offset_bottom = 241.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "LABORATORY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="EngineRoom" type="Label" parent="Floors/RoomNames"]
+offset_left = 474.0
+offset_top = 211.0
+offset_right = 774.0
+offset_bottom = 241.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "ENGINE ROOM"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="MainCorridorWest" type="Label" parent="Floors/RoomNames"]
+offset_left = -566.0
+offset_top = -15.0
+offset_right = -266.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "MAIN CORRIDOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="MainCorridorEast" type="Label" parent="Floors/RoomNames"]
+offset_left = 266.0
+offset_top = -15.0
+offset_right = 566.0
+offset_bottom = 15.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.75, 0.22)
+theme_override_font_sizes/font_size = 20
+text = "MAIN CORRIDOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Navigation" type="NavigationRegion2D" parent="."]
+navigation_polygon = SubResource("NavPoly")
+
+[node name="Walls" type="Node2D" parent="Navigation"]
+
+[node name="OuterTop" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, -384)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/OuterTop"]
+shape = SubResource("Rect_1680x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/OuterTop"]
+offset_left = -840.0
+offset_top = -8.0
+offset_right = 840.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="OuterBottom" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, 384)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/OuterBottom"]
+shape = SubResource("Rect_1680x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/OuterBottom"]
+offset_left = -840.0
+offset_top = -8.0
+offset_right = 840.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="OuterLeft" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-832, 0)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/OuterLeft"]
+shape = SubResource("Rect_16x752")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/OuterLeft"]
+offset_left = -8.0
+offset_top = -376.0
+offset_right = 8.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="OuterRight" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(832, 0)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/OuterRight"]
+shape = SubResource("Rect_16x752")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/OuterRight"]
+offset_left = -8.0
+offset_top = -376.0
+offset_right = 8.0
+offset_bottom = 376.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="TopDivider1" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-416, -226)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/TopDivider1"]
+shape = SubResource("Rect_16x300")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/TopDivider1"]
+offset_left = -8.0
 offset_top = -150.0
-offset_right = 200.0
+offset_right = 8.0
 offset_bottom = 150.0
 mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+color = Color(0.36, 0.38, 0.44, 1)
 
-[node name="NorthFloor" type="ColorRect" parent="Floors" unique_id=1431287756]
-offset_left = -200.0
-offset_top = -466.0
-offset_right = 200.0
-offset_bottom = -166.0
-mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+[node name="BottomDivider1" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-416, 226)
+collision_layer = 2
+collision_mask = 0
 
-[node name="SouthFloor" type="ColorRect" parent="Floors" unique_id=1931941733]
-offset_left = -200.0
-offset_top = 166.0
-offset_right = 200.0
-offset_bottom = 466.0
-mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/BottomDivider1"]
+shape = SubResource("Rect_16x300")
 
-[node name="EastFloor" type="ColorRect" parent="Floors" unique_id=1209873478]
-offset_left = 216.0
+[node name="Look" type="ColorRect" parent="Navigation/Walls/BottomDivider1"]
+offset_left = -8.0
 offset_top = -150.0
-offset_right = 616.0
+offset_right = 8.0
 offset_bottom = 150.0
 mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+color = Color(0.36, 0.38, 0.44, 1)
 
-[node name="WestFloor" type="ColorRect" parent="Floors" unique_id=427265727]
-offset_left = -616.0
+[node name="TopDivider2" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, -226)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/TopDivider2"]
+shape = SubResource("Rect_16x300")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/TopDivider2"]
+offset_left = -8.0
 offset_top = -150.0
-offset_right = -216.0
+offset_right = 8.0
 offset_bottom = 150.0
 mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+color = Color(0.36, 0.38, 0.44, 1)
 
-[node name="DoorNorthFloor" type="ColorRect" parent="Floors" unique_id=1543060472]
+[node name="BottomDivider2" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, 226)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/BottomDivider2"]
+shape = SubResource("Rect_16x300")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/BottomDivider2"]
+offset_left = -8.0
+offset_top = -150.0
+offset_right = 8.0
+offset_bottom = 150.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="TopDivider3" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(416, -226)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/TopDivider3"]
+shape = SubResource("Rect_16x300")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/TopDivider3"]
+offset_left = -8.0
+offset_top = -150.0
+offset_right = 8.0
+offset_bottom = 150.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="BottomDivider3" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(416, 226)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/BottomDivider3"]
+shape = SubResource("Rect_16x300")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/BottomDivider3"]
+offset_left = -8.0
+offset_top = -150.0
+offset_right = 8.0
+offset_bottom = 150.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorTop1" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-744, -68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorTop1"]
+shape = SubResource("Rect_160x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorTop1"]
+offset_left = -80.0
+offset_top = -8.0
+offset_right = 80.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorBottom1" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-744, 68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorBottom1"]
+shape = SubResource("Rect_160x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorBottom1"]
+offset_left = -80.0
+offset_top = -8.0
+offset_right = 80.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorTop2" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-416, -68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorTop2"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorTop2"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorBottom2" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(-416, 68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorBottom2"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorBottom2"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorTop3" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, -68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorTop3"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorTop3"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorBottom3" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(0, 68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorBottom3"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorBottom3"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorTop4" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(416, -68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorTop4"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorTop4"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorBottom4" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(416, 68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorBottom4"]
+shape = SubResource("Rect_336x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorBottom4"]
+offset_left = -168.0
+offset_top = -8.0
+offset_right = 168.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorTop5" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(744, -68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorTop5"]
+shape = SubResource("Rect_160x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorTop5"]
+offset_left = -80.0
+offset_top = -8.0
+offset_right = 80.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="CorridorBottom5" type="StaticBody2D" parent="Navigation/Walls"]
+position = Vector2(744, 68)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Walls/CorridorBottom5"]
+shape = SubResource("Rect_160x16")
+
+[node name="Look" type="ColorRect" parent="Navigation/Walls/CorridorBottom5"]
+offset_left = -80.0
+offset_top = -8.0
+offset_right = 80.0
+offset_bottom = 8.0
+mouse_filter = 2
+color = Color(0.36, 0.38, 0.44, 1)
+
+[node name="Props" type="Node2D" parent="Navigation"]
+
+[node name="CrewQuartersBunk1" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-779, -351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/CrewQuartersBunk1"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/CrewQuartersBunk1"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/CrewQuartersBunk1"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "BUNK"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="CrewQuartersBunk2" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-469, -351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/CrewQuartersBunk2"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/CrewQuartersBunk2"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/CrewQuartersBunk2"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "BUNK"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="MedicalBayMedBed1" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-363, -351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/MedicalBayMedBed1"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/MedicalBayMedBed1"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/MedicalBayMedBed1"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "MED BED"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="MedicalBayMedBed2" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-53, -351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/MedicalBayMedBed2"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/MedicalBayMedBed2"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/MedicalBayMedBed2"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "MED BED"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="SecurityRoomCCTV" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(53, -356)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/SecurityRoomCCTV"]
+shape = SubResource("Rect_90x40")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/SecurityRoomCCTV"]
+offset_left = -45.0
+offset_top = -20.0
+offset_right = 45.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/SecurityRoomCCTV"]
+offset_left = -45.0
+offset_top = -20.0
+offset_right = 45.0
+offset_bottom = 20.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "CCTV"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="SecurityRoomConsole" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(363, -351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/SecurityRoomConsole"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/SecurityRoomConsole"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/SecurityRoomConsole"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "CONSOLE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="StorageRoomCrate1" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(454, -346)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/StorageRoomCrate1"]
+shape = SubResource("Rect_60x60")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/StorageRoomCrate1"]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/StorageRoomCrate1"]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "CRATE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="StorageRoomCrate2" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(794, -346)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/StorageRoomCrate2"]
+shape = SubResource("Rect_60x60")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/StorageRoomCrate2"]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/StorageRoomCrate2"]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 30.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "CRATE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="EscapePodPod" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-469, 321)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/EscapePodPod"]
+shape = SubResource("Rect_90x110")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/EscapePodPod"]
+offset_left = -45.0
+offset_top = -55.0
+offset_right = 45.0
+offset_bottom = 55.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/EscapePodPod"]
+offset_left = -45.0
+offset_top = -55.0
+offset_right = 45.0
+offset_bottom = 55.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "POD"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ControlRoomNavPanel" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-363, 351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/ControlRoomNavPanel"]
+shape = SubResource("Rect_90x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/ControlRoomNavPanel"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/ControlRoomNavPanel"]
+offset_left = -45.0
+offset_top = -25.0
+offset_right = 45.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "NAV PANEL"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ControlRoomFlightPanels" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(-63, 351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/ControlRoomFlightPanels"]
+shape = SubResource("Rect_110x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/ControlRoomFlightPanels"]
+offset_left = -55.0
+offset_top = -25.0
+offset_right = 55.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/ControlRoomFlightPanels"]
+offset_left = -55.0
+offset_top = -25.0
+offset_right = 55.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "FLIGHT PANELS"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="LaboratorySpecimenTable" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(58, 351)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/LaboratorySpecimenTable"]
+shape = SubResource("Rect_100x50")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/LaboratorySpecimenTable"]
+offset_left = -50.0
+offset_top = -25.0
+offset_right = 50.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/LaboratorySpecimenTable"]
+offset_left = -50.0
+offset_top = -25.0
+offset_right = 50.0
+offset_bottom = 25.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "SPECIMEN TABLE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="LaboratoryEquipment" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(373, 346)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/LaboratoryEquipment"]
+shape = SubResource("Rect_70x60")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/LaboratoryEquipment"]
+offset_left = -35.0
+offset_top = -30.0
+offset_right = 35.0
+offset_bottom = 30.0
+mouse_filter = 2
+color = Color(0.24, 0.27, 0.32, 1)
+
+[node name="Label" type="Label" parent="Navigation/Props/LaboratoryEquipment"]
+offset_left = -35.0
+offset_top = -30.0
+offset_right = 35.0
+offset_bottom = 30.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "EQUIPMENT"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="EngineRoomGenerator" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(464, 346)
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/EngineRoomGenerator"]
+shape = SubResource("Rect_80x60")
+
+[node name="Look" type="ColorRect" parent="Navigation/Props/EngineRoomGenerator"]
 offset_left = -40.0
-offset_top = -166.0
+offset_top = -30.0
 offset_right = 40.0
-offset_bottom = -150.0
+offset_bottom = 30.0
 mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+color = Color(0.24, 0.27, 0.32, 1)
 
-[node name="DoorSouthFloor" type="ColorRect" parent="Floors" unique_id=676820852]
+[node name="Label" type="Label" parent="Navigation/Props/EngineRoomGenerator"]
 offset_left = -40.0
-offset_top = 150.0
+offset_top = -30.0
 offset_right = 40.0
-offset_bottom = 166.0
+offset_bottom = 30.0
 mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "GENERATOR"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
 
-[node name="DoorEastFloor" type="ColorRect" parent="Floors" unique_id=1804087881]
-offset_left = 200.0
-offset_top = -40.0
-offset_right = 216.0
-offset_bottom = 40.0
-mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
-
-[node name="DoorWestFloor" type="ColorRect" parent="Floors" unique_id=686020602]
-offset_left = -216.0
-offset_top = -40.0
-offset_right = -200.0
-offset_bottom = 40.0
-mouse_filter = 2
-color = Color(0.12, 0.12, 0.15, 1)
-
-[node name="Navigation" type="NavigationRegion2D" parent="." unique_id=1637244230]
-navigation_polygon = SubResource("NavigationPolygon_jyhfs")
-
-[node name="Walls" type="Node2D" parent="." unique_id=1438724783]
-
-[node name="HubTopLeft" type="StaticBody2D" parent="Walls" unique_id=1656113644]
-position = Vector2(-128, -158)
+[node name="EngineRoomEngineCore" type="StaticBody2D" parent="Navigation/Props"]
+position = Vector2(784, 346)
 collision_layer = 2
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubTopLeft" unique_id=1118353349]
-shape = SubResource("RectangleShape2D_tbgi4")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Navigation/Props/EngineRoomEngineCore"]
+shape = SubResource("Rect_80x60")
 
-[node name="Look" type="ColorRect" parent="Walls/HubTopLeft" unique_id=1122877707]
-offset_left = -88.0
-offset_top = -8.0
-offset_right = 88.0
-offset_bottom = 8.0
+[node name="Look" type="ColorRect" parent="Navigation/Props/EngineRoomEngineCore"]
+offset_left = -40.0
+offset_top = -30.0
+offset_right = 40.0
+offset_bottom = 30.0
 mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
+color = Color(0.24, 0.27, 0.32, 1)
 
-[node name="HubTopRight" type="StaticBody2D" parent="Walls" unique_id=2024855293]
-position = Vector2(128, -158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubTopRight" unique_id=1648950744]
-shape = SubResource("RectangleShape2D_tefeu")
-
-[node name="Look" type="ColorRect" parent="Walls/HubTopRight" unique_id=336426795]
-offset_left = -88.0
-offset_top = -8.0
-offset_right = 88.0
-offset_bottom = 8.0
+[node name="Label" type="Label" parent="Navigation/Props/EngineRoomEngineCore"]
+offset_left = -40.0
+offset_top = -30.0
+offset_right = 40.0
+offset_bottom = 30.0
 mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubBottomLeft" type="StaticBody2D" parent="Walls" unique_id=523956077]
-position = Vector2(-128, 158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubBottomLeft" unique_id=611480540]
-shape = SubResource("RectangleShape2D_o6xl0")
-
-[node name="Look" type="ColorRect" parent="Walls/HubBottomLeft" unique_id=941994404]
-offset_left = -88.0
-offset_top = -8.0
-offset_right = 88.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubBottomRight" type="StaticBody2D" parent="Walls" unique_id=1302301525]
-position = Vector2(128, 158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubBottomRight" unique_id=1501968988]
-shape = SubResource("RectangleShape2D_tipki")
-
-[node name="Look" type="ColorRect" parent="Walls/HubBottomRight" unique_id=860909039]
-offset_left = -88.0
-offset_top = -8.0
-offset_right = 88.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubLeftTop" type="StaticBody2D" parent="Walls" unique_id=588940509]
-position = Vector2(-208, -95)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubLeftTop" unique_id=813406245]
-shape = SubResource("RectangleShape2D_85g3d")
-
-[node name="Look" type="ColorRect" parent="Walls/HubLeftTop" unique_id=897997488]
-offset_left = -8.0
-offset_top = -55.0
-offset_right = 8.0
-offset_bottom = 55.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubLeftBottom" type="StaticBody2D" parent="Walls" unique_id=558779223]
-position = Vector2(-208, 95)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubLeftBottom" unique_id=293800976]
-shape = SubResource("RectangleShape2D_choun")
-
-[node name="Look" type="ColorRect" parent="Walls/HubLeftBottom" unique_id=1562266163]
-offset_left = -8.0
-offset_top = -55.0
-offset_right = 8.0
-offset_bottom = 55.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubRightTop" type="StaticBody2D" parent="Walls" unique_id=1715055913]
-position = Vector2(208, -95)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubRightTop" unique_id=1669351570]
-shape = SubResource("RectangleShape2D_ya4ey")
-
-[node name="Look" type="ColorRect" parent="Walls/HubRightTop" unique_id=1599133396]
-offset_left = -8.0
-offset_top = -55.0
-offset_right = 8.0
-offset_bottom = 55.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="HubRightBottom" type="StaticBody2D" parent="Walls" unique_id=103200609]
-position = Vector2(208, 95)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/HubRightBottom" unique_id=662186218]
-shape = SubResource("RectangleShape2D_eb6dy")
-
-[node name="Look" type="ColorRect" parent="Walls/HubRightBottom" unique_id=332405685]
-offset_left = -8.0
-offset_top = -55.0
-offset_right = 8.0
-offset_bottom = 55.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="NorthTop" type="StaticBody2D" parent="Walls" unique_id=1350892486]
-position = Vector2(0, -474)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/NorthTop" unique_id=225462739]
-shape = SubResource("RectangleShape2D_trceg")
-
-[node name="Look" type="ColorRect" parent="Walls/NorthTop" unique_id=348701570]
-offset_left = -216.0
-offset_top = -8.0
-offset_right = 216.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="NorthLeft" type="StaticBody2D" parent="Walls" unique_id=1786119953]
-position = Vector2(-208, -316)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/NorthLeft" unique_id=1120253180]
-shape = SubResource("RectangleShape2D_a8y0u")
-
-[node name="Look" type="ColorRect" parent="Walls/NorthLeft" unique_id=1075239250]
-offset_left = -8.0
-offset_top = -150.0
-offset_right = 8.0
-offset_bottom = 150.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="NorthRight" type="StaticBody2D" parent="Walls" unique_id=1150778228]
-position = Vector2(208, -316)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/NorthRight" unique_id=1752591599]
-shape = SubResource("RectangleShape2D_jkv2x")
-
-[node name="Look" type="ColorRect" parent="Walls/NorthRight" unique_id=541708289]
-offset_left = -8.0
-offset_top = -150.0
-offset_right = 8.0
-offset_bottom = 150.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="SouthBottom" type="StaticBody2D" parent="Walls" unique_id=1630914127]
-position = Vector2(0, 474)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/SouthBottom" unique_id=770251827]
-shape = SubResource("RectangleShape2D_jbj1t")
-
-[node name="Look" type="ColorRect" parent="Walls/SouthBottom" unique_id=917932152]
-offset_left = -216.0
-offset_top = -8.0
-offset_right = 216.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="SouthLeft" type="StaticBody2D" parent="Walls" unique_id=507693387]
-position = Vector2(-208, 316)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/SouthLeft" unique_id=1752657290]
-shape = SubResource("RectangleShape2D_muem4")
-
-[node name="Look" type="ColorRect" parent="Walls/SouthLeft" unique_id=614051439]
-offset_left = -8.0
-offset_top = -150.0
-offset_right = 8.0
-offset_bottom = 150.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="SouthRight" type="StaticBody2D" parent="Walls" unique_id=1458796128]
-position = Vector2(208, 316)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/SouthRight" unique_id=640155595]
-shape = SubResource("RectangleShape2D_dp3eg")
-
-[node name="Look" type="ColorRect" parent="Walls/SouthRight" unique_id=679719737]
-offset_left = -8.0
-offset_top = -150.0
-offset_right = 8.0
-offset_bottom = 150.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="EastRight" type="StaticBody2D" parent="Walls" unique_id=1719634950]
-position = Vector2(624, 0)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastRight" unique_id=799124703]
-shape = SubResource("RectangleShape2D_0ld40")
-
-[node name="Look" type="ColorRect" parent="Walls/EastRight" unique_id=743264752]
-offset_left = -8.0
-offset_top = -166.0
-offset_right = 8.0
-offset_bottom = 166.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="EastTop" type="StaticBody2D" parent="Walls" unique_id=469102317]
-position = Vector2(424, -158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastTop" unique_id=293446714]
-shape = SubResource("RectangleShape2D_gqmmt")
-
-[node name="Look" type="ColorRect" parent="Walls/EastTop" unique_id=1141013017]
-offset_left = -208.0
-offset_top = -8.0
-offset_right = 208.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="EastBottom" type="StaticBody2D" parent="Walls" unique_id=1944504046]
-position = Vector2(424, 158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/EastBottom" unique_id=616772776]
-shape = SubResource("RectangleShape2D_yc10j")
-
-[node name="Look" type="ColorRect" parent="Walls/EastBottom" unique_id=191232547]
-offset_left = -208.0
-offset_top = -8.0
-offset_right = 208.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="WestLeft" type="StaticBody2D" parent="Walls" unique_id=98136976]
-position = Vector2(-624, 0)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestLeft" unique_id=1172955908]
-shape = SubResource("RectangleShape2D_jscy8")
-
-[node name="Look" type="ColorRect" parent="Walls/WestLeft" unique_id=673375649]
-offset_left = -8.0
-offset_top = -166.0
-offset_right = 8.0
-offset_bottom = 166.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="WestTop" type="StaticBody2D" parent="Walls" unique_id=738991356]
-position = Vector2(-424, -158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestTop" unique_id=1063378941]
-shape = SubResource("RectangleShape2D_pm3ni")
-
-[node name="Look" type="ColorRect" parent="Walls/WestTop" unique_id=998934762]
-offset_left = -208.0
-offset_top = -8.0
-offset_right = 208.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
-
-[node name="WestBottom" type="StaticBody2D" parent="Walls" unique_id=1381307533]
-position = Vector2(-424, 158)
-collision_layer = 2
-collision_mask = 0
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Walls/WestBottom" unique_id=70185386]
-shape = SubResource("RectangleShape2D_y6deb")
-
-[node name="Look" type="ColorRect" parent="Walls/WestBottom" unique_id=233764396]
-offset_left = -208.0
-offset_top = -8.0
-offset_right = 208.0
-offset_bottom = 8.0
-mouse_filter = 2
-color = Color(0.36, 0.38, 0.44, 1)
+theme_override_colors/font_color = Color(0.75, 0.78, 0.85, 1)
+theme_override_font_sizes/font_size = 8
+text = "ENGINE CORE"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="Rooms" type="Node2D" parent="."]
 
-[node name="Hub" parent="Rooms" instance=ExtResource("6_room")]
+[node name="Crew Quarters" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(-624, -226)
 
-[node name="Landing" parent="Rooms/Hub" index="2"]
-position = Vector2(-130, -80)
+[node name="Checkpoint" parent="Rooms/Crew Quarters" index="1"]
+position = Vector2(-130, 40)
 
-[node name="North" parent="Rooms" instance=ExtResource("6_room")]
-position = Vector2(0, -316)
+[node name="Landing" parent="Rooms/Crew Quarters" index="2"]
+position = Vector2(-120, -40)
 
-[node name="Checkpoint" parent="Rooms/North" index="1"]
+[node name="Medical Bay" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(-208, -226)
+
+[node name="Checkpoint" parent="Rooms/Medical Bay" index="1"]
+position = Vector2(-130, 40)
+
+[node name="Landing" parent="Rooms/Medical Bay" index="2"]
+position = Vector2(-120, -40)
+
+[node name="Security Room" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(208, -226)
+
+[node name="Checkpoint" parent="Rooms/Security Room" index="1"]
+position = Vector2(-130, 40)
+
+[node name="Landing" parent="Rooms/Security Room" index="2"]
+position = Vector2(-120, -40)
+
+[node name="Storage Room" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(624, -226)
+
+[node name="Checkpoint" parent="Rooms/Storage Room" index="1"]
+position = Vector2(-130, 40)
+
+[node name="Landing" parent="Rooms/Storage Room" index="2"]
+position = Vector2(-120, -40)
+
+[node name="Escape Pod" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(-624, 226)
+
+[node name="Checkpoint" parent="Rooms/Escape Pod" index="1"]
+position = Vector2(-130, -40)
+
+[node name="Landing" parent="Rooms/Escape Pod" index="2"]
+position = Vector2(-120, 40)
+
+[node name="Control Room" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(-208, 226)
+
+[node name="Checkpoint" parent="Rooms/Control Room" index="1"]
+position = Vector2(-130, -40)
+
+[node name="Landing" parent="Rooms/Control Room" index="2"]
+position = Vector2(-120, 40)
+
+[node name="Laboratory" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(208, 226)
+
+[node name="Checkpoint" parent="Rooms/Laboratory" index="1"]
+position = Vector2(-130, -40)
+
+[node name="Landing" parent="Rooms/Laboratory" index="2"]
+position = Vector2(-120, 40)
+
+[node name="Engine Room" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(624, 226)
+
+[node name="Checkpoint" parent="Rooms/Engine Room" index="1"]
+position = Vector2(-130, -40)
+
+[node name="Landing" parent="Rooms/Engine Room" index="2"]
+position = Vector2(-120, 40)
+
+[node name="Main Corridor" parent="Rooms" instance=ExtResource("6_room")]
+
+[node name="CollisionShape2D" parent="Rooms/Main Corridor" index="0"]
+shape = SubResource("Shape_corridor")
+
+[node name="Checkpoint" parent="Rooms/Main Corridor" index="1"]
+position = Vector2(-770, 0)
+
+[node name="Landing" parent="Rooms/Main Corridor" index="2"]
 position = Vector2(-120, 0)
 
-[node name="Landing" parent="Rooms/North" index="2"]
-position = Vector2(-130, -70)
+[node name="Spawns" type="Node2D" parent="."]
 
-[node name="South" parent="Rooms" instance=ExtResource("6_room")]
-position = Vector2(0, 316)
+[node name="SpawnCrewQuarters" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(-624, -226)
 
-[node name="Checkpoint" parent="Rooms/South" index="1"]
-position = Vector2(-120, 0)
+[node name="SpawnMedicalBay" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(-208, -226)
 
-[node name="Landing" parent="Rooms/South" index="2"]
-position = Vector2(-130, -60)
+[node name="SpawnSecurityRoom" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(208, -226)
 
-[node name="East" parent="Rooms" instance=ExtResource("6_room")]
-position = Vector2(416, 0)
+[node name="SpawnStorageRoom" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(624, -226)
 
-[node name="Checkpoint" parent="Rooms/East" index="1"]
-position = Vector2(0, -80)
+[node name="SpawnEscapePod" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(-624, 226)
 
-[node name="Landing" parent="Rooms/East" index="2"]
-position = Vector2(100, -90)
+[node name="SpawnControlRoom" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(-208, 226)
 
-[node name="West" parent="Rooms" instance=ExtResource("6_room")]
-position = Vector2(-416, 0)
+[node name="SpawnLaboratory" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(208, 226)
 
-[node name="Checkpoint" parent="Rooms/West" index="1"]
-position = Vector2(0, -80)
+[node name="SpawnEngineRoom" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(624, 226)
 
-[node name="Landing" parent="Rooms/West" index="2"]
-position = Vector2(-100, -90)
+[node name="SpawnMainCorridor" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(770, 0)
 
-[node name="Spawns" type="Node2D" parent="." unique_id=400126073]
+[node name="SpawnCorridorQuarter" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(-412, 0)
 
-[node name="SpawnHub" type="Marker2D" parent="Spawns" unique_id=807472797 groups=["creature_spawn"]]
-position = Vector2(140, -90)
-
-[node name="SpawnNorth" type="Marker2D" parent="Spawns" unique_id=1865375011 groups=["creature_spawn"]]
-position = Vector2(0, -316)
-
-[node name="SpawnSouth" type="Marker2D" parent="Spawns" unique_id=956638208 groups=["creature_spawn"]]
-position = Vector2(0, 316)
-
-[node name="SpawnEast" type="Marker2D" parent="Spawns" unique_id=455942917 groups=["creature_spawn"]]
-position = Vector2(416, 0)
-
-[node name="SpawnWest" type="Marker2D" parent="Spawns" unique_id=790126594 groups=["creature_spawn"]]
-position = Vector2(-416, 0)
+[node name="SpawnCorridorThreeQuarter" type="Marker2D" parent="Spawns" groups=["creature_spawn"]]
+position = Vector2(412, 0)
 
 [node name="TrapDoors" type="Node2D" parent="."]
 
-[node name="TrapHub" parent="TrapDoors" instance=ExtResource("7_trap")]
-position = Vector2(-130, 90)
+[node name="TrapCrewQuarters" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-494, -176)
 
-[node name="TrapNorth" parent="TrapDoors" instance=ExtResource("7_trap")]
-position = Vector2(130, -380)
+[node name="TrapMedicalBay" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-78, -176)
 
-[node name="TrapSouth" parent="TrapDoors" instance=ExtResource("7_trap")]
-position = Vector2(130, 260)
+[node name="TrapSecurityRoom" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(338, -176)
 
-[node name="TrapEast" parent="TrapDoors" instance=ExtResource("7_trap")]
-position = Vector2(510, 90)
+[node name="TrapStorageRoom" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(754, -176)
 
-[node name="TrapWest" parent="TrapDoors" instance=ExtResource("7_trap")]
-position = Vector2(-510, 90)
+[node name="TrapEscapePod" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-494, 176)
+
+[node name="TrapControlRoom" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(-78, 176)
+
+[node name="TrapLaboratory" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(338, 176)
+
+[node name="TrapEngineRoom" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(754, 176)
+
+[node name="TrapMainCorridor" parent="TrapDoors" instance=ExtResource("7_trap")]
+position = Vector2(0, 0)
 
 [node name="PowerCells" type="Node2D" parent="."]
 
-[node name="CellNorth" parent="PowerCells" instance=ExtResource("8_cell")]
-position = Vector2(140, -230)
+[node name="CellMedicalBay" parent="PowerCells" instance=ExtResource("8_cell")]
+position = Vector2(-208, -336)
 
-[node name="CellEast" parent="PowerCells" instance=ExtResource("8_cell")]
-position = Vector2(300, 100)
+[node name="CellStorageRoom" parent="PowerCells" instance=ExtResource("8_cell")]
+position = Vector2(624, -336)
 
-[node name="CellWest" parent="PowerCells" instance=ExtResource("8_cell")]
-position = Vector2(-300, 100)
+[node name="CellEngineRoom" parent="PowerCells" instance=ExtResource("8_cell")]
+position = Vector2(624, 336)
 
 [node name="ExitDoor" parent="." instance=ExtResource("4_exit")]
-position = Vector2(0, 442)
+position = Vector2(-624, 352)
 rotation = 1.5707964
 
 [node name="Creature" parent="." instance=ExtResource("3_creature")]
-position = Vector2(0, -316)
+position = Vector2(208, 226)
 
-[node name="Player" parent="." unique_id=629417848 instance=ExtResource("1_0wfyh")]
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(-624, -226)
 
 [node name="Camera2D" parent="Player" index="2"]
-limit_left = -632
-limit_top = -482
-limit_right = 632
-limit_bottom = 482
+limit_left = -840
+limit_top = -392
+limit_right = 840
+limit_bottom = 392
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")

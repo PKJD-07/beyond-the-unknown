@@ -27,6 +27,9 @@ const CREATURE_RETURN_WAIT_SECONDS := 3.0  # then it waits this long before chas
 const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
 const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 
+# ---- Level ----
+const CORRIDOR_ROOM_NAME := "Main Corridor"  # checkpoint here is in front of the doorway used
+
 # ---- State ----
 var cells := 0
 var is_over := false
@@ -74,11 +77,21 @@ func pick_risky_doors() -> void:
 
 
 ## room.gd calls this when the player walks into a room. Saves a checkpoint.
+## Main Corridor: the checkpoint is in front of the doorway the player came through.
+## Every doorway is in the middle of its room's wall, so its x is the old room's x.
 func enter_room(room: Node) -> void:
 	if room == current_room:
 		return  # stepped out into a doorway and back in: nothing new
+	var point: Vector2 = room.checkpoint_position()
+	if room.name == CORRIDOR_ROOM_NAME and current_room != null:
+		point = Vector2(current_room.global_position.x, room.global_position.y)
+	_save_checkpoint(room, point)
+
+
+## Set the player's room and respawn point.
+func _save_checkpoint(room: Node, point: Vector2) -> void:
 	current_room = room
-	checkpoint = room.checkpoint_position()
+	checkpoint = point
 	checkpoint_saved.emit(room.name)
 
 
@@ -148,14 +161,17 @@ func play_time_seconds() -> int:
 ## trap_door.gd calls this when the player drops through a door (E, or walking onto an open one).
 ## Normal door: land in a random other room, and the monster loses track.
 ## Risky door: land in the monster's room, and it keeps chasing.
+## If the monster is in the player's own room, a risky door acts like a normal one
+## (a door never drops you back into the room you dropped from).
 func drop_player(door: Node) -> void:
 	if is_over:
 		return
-	var risky := risky_doors.has(door) and creature_room != null
+	var risky := risky_doors.has(door) and creature_room != null and creature_room != current_room
 	var target: Node = creature_room if risky else _random_other_room()
 	if target == null:
 		return  # no rooms in the level
-	enter_room(target)  # saves the checkpoint in the landing room
+	# Not enter_room: a drop uses the room's own Checkpoint marker, even in the corridor.
+	_save_checkpoint(target, target.checkpoint_position())
 	player_dropped.emit(target.landing_position(), risky)
 	if not risky:
 		creature_lost_track.emit(LOST_TRACK_SECONDS)

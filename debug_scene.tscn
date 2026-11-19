@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c5pjejjlm5ggn"]
+[gd_scene format=3 uid="uid://otu336gvilub"]
 
 [ext_resource type="Script" path="res://scripts/debug_runner.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/encounter_screen.gd" id="2"]

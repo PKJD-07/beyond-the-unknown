@@ -19,13 +19,13 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 |---|---|---|
 | `start_new_game()` | main.gd on restart, then `get_tree().reload_current_scene()` | Reset all state (clears `risky_doors`) |
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
-| `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room` |
+| `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
 | `creature_entered_room(room)` | room.gd, monster entered | Set `creature_room` |
 | `kill_player()` | creature.gd on touch | +1 death in `current_room`; 3 = game over, else respawn |
 | `collect_cell()` | power_cell.gd | +1 cell, emits `cells_changed`; at 3 emits `exit_unlocked`. Cells are kept on death, reset only by `start_new_game()` |
 | `can_exit() -> bool` | exit_door.gd | True when `cells >= CELLS_TO_EXIT` |
 | `player_escaped()` | exit_door.gd | Win if `can_exit()` |
-| `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, `enter_room` (checkpoint), `player_dropped(landing, false)`, `creature_lost_track`. Risky: monster's room, `player_dropped(landing, true)`, no lost track |
+| `drop_player(door)` | trap_door.gd (E, or player walks onto an open door) | Normal: random other room, checkpoint at that room's Checkpoint marker (corridor too), `player_dropped(landing, false)`, `creature_lost_track`. Risky: monster's room, `player_dropped(landing, true)`, no lost track. A risky door with the monster in the player's own room acts as normal (never lands you in the same room) |
 | `creature_fell()` | trap_door.gd, monster walked on an open door | Emit `creature_gone(CREATURE_GONE_SECONDS)` |
 | `creature_speed_bonus() -> float` | creature.gd (`CREATURE_BASE_SPEED + bonus`) | `cells * CREATURE_SPEED_PER_CELL` |
 | `play_time_seconds() -> int` | HUD end screen | Seconds since the run started; frozen once the game ends |
@@ -59,7 +59,21 @@ Scenes only call its functions and listen to its signals. It has no visuals.
   respawn point; child `Marker2D` named `Landing` is where trap doors drop the player
   (inside the room area, away from the room's creature spawn). The area is 16 px smaller
   than the floor on each side, so the player never touches two rooms at once in a doorway.
-- `power_cell`: every power cell pickup (added by power_cell.gd). One each in North, East and West.
+  The room's node name is its room id (shown in the HUD). The Main Corridor uses the same
+  room.tscn with its CollisionShape2D overridden to 1616x88.
+
+## Level layout (main.tscn, "Deck 04")
+Two rows of four 400x300 rooms with a 120 px Main Corridor between them (9 rooms total).
+- Top, left to right: Crew Quarters, Medical Bay, Security Room, Storage Room.
+- Bottom, left to right: Escape Pod, Control Room, Laboratory, Engine Room.
+- Each room has one 80 px doorway in the middle of the wall facing the corridor.
+- Player starts in Crew Quarters, monster in Laboratory, exit on the Escape Pod's bottom wall.
+- One trap door per room (9). One `creature_spawn` per room (centre), plus 2 more at the
+  corridor's 1/4 and 3/4 points (11 total).
+- Props: StaticBody2D on layer 2 (ColorRect + Label), under `Navigation/Props`.
+- `Walls` and `Props` are children of the `Navigation` NavigationRegion2D, so after moving
+  any of them: select `Navigation` and press Bake NavigationPolygon (agent_radius 18).
+- `power_cell`: every power cell pickup (added by power_cell.gd). One each in Medical Bay, Storage Room and Engine Room.
 - `trap_door`: every trap door (added by trap_door.gd). GameManager picks the risky ones
   when main.tscn is ready; the HUD reads them for the hint.
 
@@ -85,7 +99,7 @@ constants at the top of the script for Art to swap.
 ## Scenes
 | Scene | Script | Purpose |
 |---|---|---|
-| `scenes/main.tscn` | `main.gd` | Station: floors, walls, navigation, rooms, doors, cells, exit, HUD. R restarts |
+| `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD. R restarts |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, teleports on respawn/drop |
 | `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states |
 | `scenes/room.tscn` | `room.gd` | Room Area2D + Checkpoint and Landing markers |

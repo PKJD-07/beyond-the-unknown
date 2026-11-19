@@ -19,6 +19,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
+	if GameManager.tutorial_open:
+		return  # the tutorial panel closes itself on Esc; no pause menu on top of it
 	if visible:
 		_unpause()
 	elif not GameManager.is_over:

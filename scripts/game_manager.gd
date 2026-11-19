@@ -29,6 +29,8 @@ const FREE_SPOT_STEP := 16.0        # landing/respawn search: distance between r
 const FREE_SPOT_RINGS := 6          # ...and how many rings to try around the marker
 const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
 const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
+const TUTORIAL_DOOR_DISTANCE := 80.0  # trap door tutorial opens this close to a door (first run)
+const CELL_HINT_SECONDS := 3.0       # "Power cell" hint stays this long (first run)
 
 # ---- Debug ----
 const DEMO_MODE := true  # debug keys (F8 darkness off). Set false before submitting.
@@ -51,6 +53,12 @@ var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's
 var total_deaths := 0              # all deaths this run (for the win screen)
 var play_time := 0.0               # seconds played this run (stops on pause and at the end)
 
+# ---- Session state: never reset by start_new_game() or start_run() ----
+var run_count := 0                 # runs started this session (start_run adds 1)
+var tutorial_seen := false         # trap door tutorial shown already
+var cell_hint_seen := false        # power cell hint shown already
+var tutorial_open := false         # tutorial panel on screen (the pause menu stays shut)
+
 
 func _ready() -> void:
 	start_new_game()
@@ -72,6 +80,7 @@ func start_new_game() -> void:
 	lives = STARTING_LIVES
 	total_deaths = 0
 	play_time = 0.0
+	tutorial_open = false  # a new scene has no panel open
 	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
 	cells_changed.emit(cells, CELLS_TO_EXIT)
 
@@ -79,6 +88,7 @@ func start_new_game() -> void:
 ## Start a fresh run: title Start, Restart, Play again, pause Restart and R.
 func start_run() -> void:
 	get_tree().paused = false  # we may come from the pause menu
+	run_count += 1
 	start_new_game()
 	get_tree().change_scene_to_file(MAIN_SCENE)
 
@@ -87,6 +97,12 @@ func start_run() -> void:
 func go_to_title() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(TITLE_SCENE)
+
+
+## True in the first run of the session (tutorial and cell hint only show then).
+## 0 = main.tscn was started straight from the editor, which also counts as the first run.
+func is_first_run() -> bool:
+	return run_count <= 1
 
 
 ## main.gd calls this in _ready, when all trap doors exist.

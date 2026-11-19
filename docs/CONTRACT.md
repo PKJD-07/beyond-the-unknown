@@ -13,13 +13,17 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 - `risky_doors: Array[Node]` trap doors that drop the player into the monster's room (secret)
 - `lives: int` lives left, starts at `STARTING_LIVES` (HUD skulls); 0 = game over
 - `total_deaths: int` all deaths this run (win/lose screen)
+- Session state, never reset by `start_new_game()` / `start_run()`: `run_count: int` (runs started, `start_run` adds 1),
+  `tutorial_seen: bool`, `cell_hint_seen: bool` (tutorial.gd sets them when it shows each one)
+- `tutorial_open: bool` trap door tutorial panel on screen (pause menu ignores Esc); reset by `start_new_game()`
 - `play_time: float` seconds played this run; `_process` adds delta while not `is_over`, so it stops on pause and at the end (use `play_time_seconds()`)
 
 ### Functions
 | Call | Who calls it | What it does |
 |---|---|---|
 | `start_new_game()` | `start_run()` | Reset all state (clears `risky_doors`) |
-| `start_run()` | title Start, Restart, Play again, pause Restart, R (main.gd) | Unpause, `start_new_game()`, change scene to `MAIN_SCENE` |
+| `start_run()` | title Start, Restart, Play again, pause Restart, R (main.gd) | Unpause, `run_count += 1`, `start_new_game()`, change scene to `MAIN_SCENE` |
+| `is_first_run() -> bool` | tutorial.gd | `run_count <= 1` (0 = main.tscn started from the editor) |
 | `go_to_title()` | end screens and pause menu Title | Unpause, change scene to `TITLE_SCENE` |
 | `pick_risky_doors()` | main.gd `_ready` (all doors exist by then) | 1 in `RISKY_DOOR_RATIO` of the `trap_door` group, at least 1, random |
 | `enter_room(room)` | room.gd, player entered | Save checkpoint, set `current_room`. Main Corridor (`CORRIDOR_ROOM_NAME`): checkpoint at (x of the room they came from = its doorway, corridor centre y) instead of its Checkpoint marker |
@@ -52,7 +56,8 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 `PLAYER_SPEED = 150.0`, `CREATURE_BASE_SPEED = 70.0`, `RESPAWN_WAIT_SECONDS = 3.0`,
 `CELLS_TO_EXIT = 3`, `STARTING_LIVES = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
 `LOST_TRACK_SECONDS = 4.0`, `LURE_OPEN_SECONDS = 5.0`, `CREATURE_GONE_SECONDS = 6.0`,
-`CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1).
+`CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1),
+`TUTORIAL_DOOR_DISTANCE = 80.0`, `CELL_HINT_SECONDS = 3.0`.
 Debug: `DEMO_MODE = true` enables debug keys (F8). Set it to false before submitting.
 Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/main.tscn"`.
 
@@ -149,7 +154,8 @@ The win screen also takes any key as Play again (after 0.6 s, `KEY_DELAY_SECONDS
 | `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD, GameOverScreen, WinScreen, PauseMenu. R restarts |
 | `scenes/game_over_screen.tscn` | `game_over_screen.gd` | CanvasLayer 15, hidden until `game_over(false)`: background game_over_bg.png ("IT FOUND YOU", press R). Bottom panel: reason, time, total deaths, Restart / Title. R restarts (main.gd) |
 | `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: background win_bg.png ("YOU ESCAPED!"). Bottom panel: time, total deaths, cells, Play again / Title. Any key = Play again |
-| `scenes/pause_menu.tscn` | `pause_menu.gd` | CanvasLayer 20, process_mode Always. Esc sets `get_tree().paused` (not after game over): Resume / Restart / Title |
+| `scenes/pause_menu.tscn` | `pause_menu.gd` | CanvasLayer 20, process_mode Always. Esc sets `get_tree().paused` (not after game over, not while `tutorial_open`): Resume / Restart / Title |
+| (in main.tscn) `Tutorial` | `tutorial.gd` | CanvasLayer 25, process_mode Always, built in code, ui_theme.tres. First run only (`is_first_run()`). Player within `TUTORIAL_DOOR_DISTANCE` of any trap door and not `tutorial_seen`: pause, panel "TRAP DOORS" with key_e / key_q rows, "Got it" (Enter, Esc also close), unpause. Closes on `player_died` / `game_over`. First power cell inside the camera view and not `cell_hint_seen`: top-centre hint "Power cell - collect all 3 to power the Escape Pod." for `CELL_HINT_SECONDS`, no pause |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |
 | `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states. `Growl` AudioStreamPlayer2D (loop, max_distance 600, SFX bus), stopped while GONE |
 | `scenes/room.tscn` | `room.gd` | Room Area2D + Checkpoint and Landing markers |

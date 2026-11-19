@@ -11,6 +11,10 @@ var _buttons: HBoxContainer
 var _continue: Button
 var _stats: Label
 var _journal: RichTextLabel
+var _night_banner: Label
+var _banner_tween: Tween
+
+const BANNER_SECONDS := 2.0
 
 
 func _ready() -> void:
@@ -74,6 +78,16 @@ func _build_ui() -> void:
 	_journal.scroll_following = true
 	box.add_child(_journal)
 
+	# Night banner. Added last so it draws on top of the panel.
+	_night_banner = Label.new()
+	_night_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_night_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_night_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_night_banner.add_theme_font_size_override("font_size", 48)
+	_night_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE  # clicks pass through to buttons
+	_night_banner.visible = false
+	add_child(_night_banner)
+
 
 func _on_encounter_started(n: int) -> void:
 	_panel.visible = true
@@ -106,7 +120,15 @@ func _on_stats_changed(hp: int, o2: int, frag: int) -> void:
 
 
 func _on_changed_mind(night: int) -> void:
-	_stats.text += "\nNight %d. Something about it feels... different." % night
+	_night_banner.text = "NIGHT %d: it feels different" % night
+	_night_banner.visible = true
+	# Stop an older banner timer so it can't hide this new one early.
+	if _banner_tween:
+		_banner_tween.kill()
+	# Wait 2 seconds, then hide the banner.
+	_banner_tween = create_tween()
+	_banner_tween.tween_interval(BANNER_SECONDS)
+	_banner_tween.tween_callback(_night_banner.hide)
 
 
 func _on_game_over(won: bool, reason: String) -> void:

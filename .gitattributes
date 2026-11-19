@@ -1,0 +1,17 @@
+# Normalize line endings (prevents Windows/Mac diffs)
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.svg text
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.ase binary
+*.kra binary
+*.glb binary

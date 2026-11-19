@@ -1,0 +1,16 @@
+# Godot 4
+.godot/
+*.translation
+
+# Builds (upload to itch.io instead, do not commit)
+builds/
+*.zip
+*.exe
+*.pck
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.tmp

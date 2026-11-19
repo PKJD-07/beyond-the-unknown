@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## First-run help, built in code like the HUD. Only in the first run of the session.
-## 1. Trap door panel: the first time the player comes near a trap door, pause and explain E and Q.
+## 1. Trap door panel: TUTORIAL_DELAY_SECONDS after the first run starts, pause and explain E and Q.
 ##    "Got it", Enter or Esc closes it and unpauses.
 ## 2. Cell hint: the first time a power cell is on screen, a 3 s message (no pause).
 ## The flags live in GameManager, so Restart / Play again / Title never show them again.
@@ -26,27 +26,26 @@ func _ready() -> void:
 	_build_hint()
 	GameManager.player_died.connect(_on_player_died)
 	GameManager.game_over.connect(_on_game_over)
+	if GameManager.is_first_run() and not GameManager.tutorial_seen:
+		# Wait a moment so the player sees Crew Quarters first.
+		# false = the timer stops while the game is paused (pause menu).
+		var timer := get_tree().create_timer(GameManager.TUTORIAL_DELAY_SECONDS, false)
+		timer.timeout.connect(_on_tutorial_timer)
 
 
-## Every frame (also while paused, so check first): is it time for a tutorial?
+## Start of the first run, after TUTORIAL_DELAY_SECONDS: open the trap door panel.
+func _on_tutorial_timer() -> void:
+	if GameManager.is_over or GameManager.tutorial_seen:
+		return
+	_open_panel()
+
+
+## Every frame (also while paused, so check first): is it time for the cell hint?
 func _process(_delta: float) -> void:
 	if get_tree().paused or GameManager.is_over or not GameManager.is_first_run():
 		return
-	if not GameManager.tutorial_seen and _player_near_door():
-		_open_panel()
-	elif not GameManager.cell_hint_seen and _cell_on_screen():
+	if not GameManager.cell_hint_seen and _cell_on_screen():
 		_show_cell_hint()
-
-
-## True when the player is within TUTORIAL_DOOR_DISTANCE of any trap door.
-func _player_near_door() -> bool:
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	if player == null:
-		return false
-	for door in get_tree().get_nodes_in_group("trap_door"):
-		if (door as Node2D).global_position.distance_to(player.global_position) <= GameManager.TUTORIAL_DOOR_DISTANCE:
-			return true
-	return false
 
 
 ## True when any power cell is inside the camera view.

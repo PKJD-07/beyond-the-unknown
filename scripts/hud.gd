@@ -2,7 +2,7 @@ extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
 ## Top-left: cell icon + "n/3", 3 skulls (lives left), room name.
 ## Top-right: run timer (mm:ss). Bottom centre: trap door hint, only near a door.
-## Centre: short messages, one at a time, each fades in and out over 2 s.
+## Bottom centre, above the hint: short messages, one at a time, each fades in and out over 2 s.
 ## Full screen: black fade when the player drops, red flash when caught.
 ## Every text sits on a dark see-through panel so it reads on any floor.
 ## End screens and pause are their own scenes.
@@ -22,6 +22,8 @@ const HINT_MARGIN := 40           # door hint: distance from the bottom of the s
 const MESSAGE_FADE_SECONDS := 0.3  # fade in, and fade out...
 const MESSAGE_HOLD_SECONDS := 1.4  # ...with this in between: 2 s per message
 const MESSAGE_QUEUE_MAX := 2       # waiting messages; when full, the oldest is dropped
+const MESSAGE_MARGIN := 130        # message: distance from the bottom of the screen
+const MESSAGE_HINT_GAP := 8        # message: at least this much space above the door hint
 
 const FADE_IN_SECONDS := 0.1   # drop: to black...
 const FADE_OUT_SECONDS := 0.3  # ...and back (0.4 s in total)
@@ -93,6 +95,15 @@ func _place_hint_panel() -> void:
 	_hint_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, HINT_MARGIN)
 
 
+## Shrink the message panel to its text and centre it at the bottom, above the hint.
+func _place_message_panel() -> void:
+	# Top of the hint panel, measured from the bottom of the screen.
+	var hint_top := HINT_MARGIN + _hint_panel.size.y
+	# Normally MESSAGE_MARGIN; pushed higher if the hint ever gets taller, so they never overlap.
+	var margin := maxi(MESSAGE_MARGIN, int(hint_top) + MESSAGE_HINT_GAP)
+	_message_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, margin)
+
+
 func _build_ui() -> void:
 	# ---- Top-left: cells, skulls, room ----
 	var status_panel := _make_panel()
@@ -156,16 +167,15 @@ func _build_ui() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
 
-	# ---- Centre: messages ----
+	# ---- Bottom centre, above the door hint: messages ----
 	_message_panel = _make_panel()
 	_message = _make_label(30)
 	_message.text = "Checkpoint"  # only to size the panel
 	_message_panel.add_child(_message)
 	add_child(_message_panel)
-	_message_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
-	_message_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_message_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_message_panel.position.y -= 120  # above the player, who is in the middle of the screen
+	_message_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH  # stays centred when the text changes
+	_message_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN   # grows upwards, away from the hint
+	_place_message_panel()
 	_message_panel.visible = false
 
 	# ---- Full screen: red death flash, on top of everything else in the HUD ----
@@ -261,6 +271,7 @@ func _play_next_message() -> void:
 		return
 	_message_busy = true
 	_message.text = _message_queue.pop_front()
+	_place_message_panel()  # re-size to this text
 	_message_panel.modulate.a = 0.0
 	_message_panel.visible = true
 	_message_tween = create_tween()

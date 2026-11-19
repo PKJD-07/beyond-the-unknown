@@ -1,3 +1,4 @@
+class_name PowerCell
 extends Area2D
 ## A power cell pickup. Glows and pulses slowly.
 ## When the player touches it: GameManager.collect_cell(), a short pop, then it is freed.
@@ -18,6 +19,11 @@ func _ready() -> void:
 	add_to_group("power_cell")
 	body_entered.connect(_on_body_entered)
 	_start_pulse()
+
+
+## True once picked up (the minimap stops showing it before the pop ends).
+func is_taken() -> bool:
+	return _taken
 
 
 ## Loop forever: grow and brighten, then shrink and dim.

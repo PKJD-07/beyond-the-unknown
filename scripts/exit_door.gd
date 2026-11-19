@@ -14,6 +14,7 @@ const UNLOCKED_GLOW := Color(0.2, 1.0, 0.35) # green light in the dark
 
 
 func _ready() -> void:
+	add_to_group("exit_door")  # the minimap finds the exit by this group
 	_look.texture = LOCKED_TEXTURE
 	_glow.color = LOCKED_GLOW
 	body_entered.connect(_on_body_entered)

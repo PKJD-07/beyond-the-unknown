@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## On-screen info, built in code so it needs no scene setup.
-## Top-left: cell icon + "n/3", 3 skulls (lives left), room name.
+## Top-left: minimap (minimap.gd). Right of it: cell icon + "n/3", 3 skulls (lives left), room name.
 ## Top-right: run timer (mm:ss). Bottom centre: trap door hint, only near a door.
 ## Bottom centre, above the hint: short messages, one at a time, each fades in and out over 2 s.
 ## Full screen: black fade when the player drops, red flash when caught.
@@ -8,6 +8,8 @@ extends CanvasLayer
 ## End screens and pause are their own scenes.
 
 const FONT_SIZE := 20             # default font; no pixel font in fonts/ yet
+const SCREEN_MARGIN := 12         # top-left panels: distance from the screen edge
+const PANEL_GAP := 8              # space between the minimap and the status panel
 const ICON_SIZE := 24             # cell and skull icons, in px
 const PANEL_COLOR := Color(0.0, 0.0, 0.0, 0.55)
 const CELL_ICON := preload("res://art/objects/power_cell.png")
@@ -31,6 +33,7 @@ const FLASH_IN_SECONDS := 0.15  # death flash: to red...
 const FLASH_OUT_SECONDS := 0.6  # ...and back
 const FLASH_COLOR := Color(0.6, 0.0, 0.0, 0.85)
 
+var _minimap: Minimap
 var _cells_label: Label
 var _skulls: Array[TextureRect] = []
 var _room_label: Label
@@ -106,9 +109,14 @@ func _place_message_panel() -> void:
 
 
 func _build_ui() -> void:
-	# ---- Top-left: cells, skulls, room ----
+	# ---- Top-left: minimap. Added first, so the fades and the death flash draw over it. ----
+	_minimap = Minimap.new()
+	_minimap.position = Vector2(SCREEN_MARGIN, SCREEN_MARGIN)
+	add_child(_minimap)  # its _ready reads the rooms and sets its size
+
+	# ---- Right of the minimap: cells, skulls, room ----
 	var status_panel := _make_panel()
-	status_panel.position = Vector2(12, 12)
+	status_panel.position = Vector2(SCREEN_MARGIN + _minimap.size.x + PANEL_GAP, SCREEN_MARGIN)
 	add_child(status_panel)
 
 	var row := HBoxContainer.new()
@@ -352,3 +360,4 @@ func _on_exit_unlocked() -> void:
 ## The end screen is its own scene (game_over_screen / win_screen); clear the middle.
 func _on_game_over(_won: bool, _reason: String) -> void:
 	_clear_messages()
+	_minimap.visible = false  # never shows through the end screens

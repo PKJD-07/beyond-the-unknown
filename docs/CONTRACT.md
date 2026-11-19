@@ -47,7 +47,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 | `player_respawned(position: Vector2)` | player (teleport after the die animation), every creature (move to a spawn outside the player's room, away from other monsters, rest `RESPAWN_WAIT_SECONDS`) |
 | `player_dropped(position: Vector2, risky: bool)` | player (teleport), HUD (fade + message), audio |
 | `creature_lost_track(seconds: float)` | every creature (LOST: walk to a random spawn outside the player's room) |
-| `creature_gone(creature: Creature, seconds: float)` | that creature only (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), audio (stops that creature's growl) |
+| `creature_gone(creature: Creature, seconds: float)` | that creature only (GONE: hidden, then reappears at a spawn outside the player's room and rests `CREATURE_RETURN_WAIT_SECONDS`), HUD ("It fell!"), minimap (1 s red dot), audio (stops that creature's growl) |
 | `cells_changed(collected: int, needed: int)` | HUD (Cells n/3, "Cell n/3. It's getting faster."), audio (cell_pickup; collected 0 = restart, music starts again) |
 | `second_creature_woke` | main.gd (deferred: spawns a second creature.tscn in `Actors` at the `creature_spawn` farthest from the player, `speed_factor = SECOND_CREATURE_SPEED_FACTOR`, `wake(SECOND_CREATURE_WAIT_SECONDS)`), HUD ("Something else is awake...") |
 | `exit_unlocked` | exit door (turn green and pulse), HUD ("The exit is powered. RUN."), audio |
@@ -106,7 +106,8 @@ Room art v2 (art/rooms/ROOMS.md, rooms.json), used 1:1 with Nearest filtering.
   `FREE_SPOT_RINGS`), so the player never lands inside a collider.
 - `Walls` and `Props` are children of the `Navigation` NavigationRegion2D. Its outlines are every room
   image plus the corridor; after moving any collider, select `Navigation` and Bake (agent_radius 18).
-- `power_cell`: every power cell pickup (added by power_cell.gd). One each in Medical Bay, Storage Room and Engine Room.
+- `power_cell`: every power cell pickup (added by power_cell.gd, `class_name PowerCell`, `is_taken()` true once picked up). One each in Medical Bay, Storage Room and Engine Room.
+- `exit_door`: the exit hatch (added by exit_door.gd). The minimap finds it by this group.
 - `trap_door`: every trap door (added by trap_door.gd). GameManager picks the risky ones
   when main.tscn is ready; the HUD reads them for the hint.
 
@@ -170,7 +171,15 @@ The win screen also takes any key as Play again (after 0.6 s, `KEY_DELAY_SECONDS
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
-| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (lives left: bright = life left, faded = lost), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door): READY = key_e.png "Drop" key_q.png "Lure", COOLDOWN = `hint_text()`. Bottom centre, 130 px up (above the door hint, never overlapping it): messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash with centred text (0.15 s in, 0.6 s out) |
+| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: minimap (below). Right of it: cell icon + "n/3", 3 skulls (lives left: bright = life left, faded = lost), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door): READY = key_e.png "Drop" key_q.png "Lure", COOLDOWN = `hint_text()`. Bottom centre, 130 px up (above the door hint, never overlapping it): messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash with centred text (0.15 s in, 0.6 s out) |
+
+Minimap (`minimap.gd`, `class_name Minimap`, a Control the HUD adds first so the drop fade and death flash cover it; hidden on `game_over`):
+schematic, not a render. Room floors (each `room` area + 16 px per side) are read once in `_ready`, scaled to `MAP_WIDTH` 220 px
+(about 236x86 with padding), drawn with `_draw` on the ui_theme.tres panel style; `_process` only calls `queue_redraw()`.
+Doorways (room centre x -40, 78 px wide) bridge the wall gap to the corridor. Fog: unvisited rooms dark, visited lighter
+(tracked from `GameManager.current_room`), current room thin white outline. Markers: player white dot, untaken cells yellow,
+exit red/green (`can_exit()`), trap doors grey squares (orange in COOLDOWN). Monsters are never shown, except a 1 s fading
+red dot where one fell (`creature_gone`).
 
 HUD icons: `CELL_ICON` = `art/objects/power_cell.png`, `SKULL_ICON` = `art/ui/skull.png`, `KEY_E_ICON` / `KEY_Q_ICON` =
 `art/ui/key_e.png` / `key_q.png` (door hint, `KEY_ICON_SIZE` 28 px). Cell and skull icons are drawn at `ICON_SIZE` (24 px) whatever the image size. Font: Godot default (no pixel font in `fonts/`).

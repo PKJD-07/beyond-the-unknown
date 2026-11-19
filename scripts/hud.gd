@@ -11,8 +11,13 @@ const FONT_SIZE := 20             # default font; no pixel font in fonts/ yet
 const ICON_SIZE := 24             # cell and skull icons, in px
 const PANEL_COLOR := Color(0.0, 0.0, 0.0, 0.55)
 const CELL_ICON := preload("res://art/objects/power_cell.png")
-const SKULL_ICON := preload("res://art/ui/skull.png")  # placeholder: Art replaces the file
+const SKULL_ICON := preload("res://art/ui/skull.png")
 const SKULL_UNUSED := Color(1.0, 1.0, 1.0, 0.25)  # faded = this death is not used yet
+const KEY_E_ICON := preload("res://art/ui/key_e.png")
+const KEY_Q_ICON := preload("res://art/ui/key_q.png")
+const KEY_ICON_SIZE := 28         # key images in the door hint, in px
+const HINT_FONT_SIZE := 22
+const HINT_MARGIN := 40           # door hint: distance from the bottom of the screen
 
 const MESSAGE_FADE_SECONDS := 0.3  # fade in, and fade out...
 const MESSAGE_HOLD_SECONDS := 1.4  # ...with this in between: 2 s per message
@@ -29,7 +34,8 @@ var _skulls: Array[TextureRect] = []
 var _room_label: Label
 var _timer_label: Label
 var _hint_panel: PanelContainer
-var _hint: Label
+var _hint_keys: HBoxContainer  # ready door: [E] Drop  [Q] Lure, with key images
+var _hint: Label               # other door text ("Cooling down... 12")
 var _fade: ColorRect
 var _message_panel: PanelContainer
 var _message: Label
@@ -57,14 +63,34 @@ func _ready() -> void:
 ## Every frame: the timer, and the hint of the trap door the player is near.
 func _process(_delta: float) -> void:
 	_timer_label.text = GameManager.play_time_text()
-	_hint.text = ""
-	if not GameManager.is_over:
-		for node in get_tree().get_nodes_in_group("trap_door"):
-			var door := node as TrapDoor
-			if door.player_near():
-				_hint.text = door.hint_text()
-				break
-	_hint_panel.visible = _hint.text != ""  # no panel when there is nothing to say
+	var door := _door_near_player()
+	var door_ready := door != null and door.state == TrapDoor.State.READY
+	var text := ""
+	if door != null and not door_ready:
+		text = door.hint_text()
+	# Only re-centre the panel when what it shows changes.
+	if door_ready != _hint_keys.visible or text != _hint.text:
+		_hint_keys.visible = door_ready
+		_hint.text = text
+		_hint.visible = text != ""
+		_place_hint_panel()
+	_hint_panel.visible = door_ready or text != ""  # no panel when there is nothing to say
+
+
+## The trap door the player is next to, or null (also null after the game ends).
+func _door_near_player() -> TrapDoor:
+	if GameManager.is_over:
+		return null
+	for node in get_tree().get_nodes_in_group("trap_door"):
+		var door := node as TrapDoor
+		if door.player_near():
+			return door
+	return null
+
+
+## Shrink the hint panel to its content and centre it at the bottom.
+func _place_hint_panel() -> void:
+	_hint_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, HINT_MARGIN)
 
 
 func _build_ui() -> void:
@@ -100,13 +126,26 @@ func _build_ui() -> void:
 
 	# ---- Bottom centre: door hint ----
 	_hint_panel = _make_panel()
-	_hint = _make_label(22)
-	_hint.text = "[E] Drop   [Q] Lure"  # only to size the panel; _process sets the real text
-	_hint_panel.add_child(_hint)
+	var hint_box := HBoxContainer.new()  # holds the key row and the text; one is shown at a time
+	_hint_panel.add_child(hint_box)
+
+	_hint_keys = HBoxContainer.new()
+	_hint_keys.add_theme_constant_override("separation", 6)
+	_hint_keys.add_child(_make_icon(KEY_E_ICON, KEY_ICON_SIZE))
+	_hint_keys.add_child(_make_text("Drop", HINT_FONT_SIZE))
+	_hint_keys.add_child(_make_gap())
+	_hint_keys.add_child(_make_icon(KEY_Q_ICON, KEY_ICON_SIZE))
+	_hint_keys.add_child(_make_text("Lure", HINT_FONT_SIZE))
+	hint_box.add_child(_hint_keys)
+
+	_hint = _make_label(HINT_FONT_SIZE)
+	_hint.visible = false
+	hint_box.add_child(_hint)
+
 	add_child(_hint_panel)
-	_hint_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	_hint_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH  # stays centred when the text changes
 	_hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_place_hint_panel()
 	_hint_panel.visible = false
 
 	# ---- Full screen: black for the fall. Added before the message so text stays on top. ----
@@ -172,13 +211,21 @@ func _make_label(font_size: int) -> Label:
 	return label
 
 
-## A square icon, scaled to ICON_SIZE whatever the image size is.
-func _make_icon(texture: Texture2D) -> TextureRect:
+## A label with fixed text (used in the door hint key row).
+func _make_text(text: String, font_size: int) -> Label:
+	var label := _make_label(font_size)
+	label.text = text
+	return label
+
+
+## A square icon, scaled to icon_size whatever the image size is.
+func _make_icon(texture: Texture2D, icon_size: int = ICON_SIZE) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.texture = texture
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
+	icon.custom_minimum_size = Vector2(icon_size, icon_size)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon
 
 

@@ -1,10 +1,18 @@
 extends CanvasLayer
 ## Win screen, in main.tscn. Hidden until GameManager says we escaped.
-## Art: put an image on the Background TextureRect; Dim is the dark overlay behind it.
+## Background = art/ui/win_bg.png (it already says "YOU ESCAPED!" and "press any key").
+## A small panel at the bottom shows time, deaths and cells, plus Play again / Title.
+## Any key (Enter too) = Play again. The mouse can still click Title.
 
-@onready var _stats: Label = $Center/Box/Stats
-@onready var _play_again: Button = $Center/Box/Buttons/PlayAgain
-@onready var _title: Button = $Center/Box/Buttons/Title
+## Keys are ignored for this long after the screen opens, so a movement key
+## pressed just as you reach the pod doesn't skip the screen.
+const KEY_DELAY_SECONDS := 0.6
+
+var _keys_ready := false
+
+@onready var _stats: Label = $Screen/Panel/Row/Stats
+@onready var _play_again: Button = $Screen/Panel/Row/PlayAgain
+@onready var _title: Button = $Screen/Panel/Row/Title
 
 
 func _ready() -> void:
@@ -14,11 +22,27 @@ func _ready() -> void:
 	_title.pressed.connect(GameManager.go_to_title)
 
 
+## _input runs before the buttons and main.gd, so every key ends up here.
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		get_viewport().set_input_as_handled()  # nobody else gets this key
+		if _keys_ready:
+			GameManager.start_run()
+
+
 func _on_game_over(won: bool, _reason: String) -> void:
 	if not won:
 		return  # game_over_screen.gd handles that
-	_stats.text = "Time %s    Total deaths %d    Cells %d/%d" % [
+	_stats.text = "Time %s    Deaths %d    Cells %d/%d" % [
 		GameManager.play_time_text(), GameManager.total_deaths,
 		GameManager.cells, GameManager.CELLS_TO_EXIT]
 	visible = true
-	_play_again.grab_focus()  # so Enter works without the mouse
+	_play_again.grab_focus()  # shows which button the keys pick
+	_keys_ready = false
+	get_tree().create_timer(KEY_DELAY_SECONDS).timeout.connect(_on_key_delay_done)
+
+
+func _on_key_delay_done() -> void:
+	_keys_ready = true

@@ -30,6 +30,9 @@ const FREE_SPOT_RINGS := 6          # ...and how many rings to try around the ma
 const DOOR_COOLDOWN_SECONDS := 12.0  # after any use of a door
 const RISKY_DOOR_RATIO := 4          # 1 in 4 doors is risky, at least 1
 
+# ---- Debug ----
+const DEMO_MODE := true  # debug keys (F8 darkness off). Set false before submitting.
+
 # ---- Level ----
 const CORRIDOR_ROOM_NAME := "Main Corridor"  # checkpoint here is in front of the doorway used
 

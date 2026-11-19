@@ -1,11 +1,12 @@
 extends CanvasLayer
 ## Game over screen, in main.tscn. Hidden until GameManager says we lost.
-## Art: put an image on the Background TextureRect; Dim is the dark overlay behind it.
+## Background = art/ui/game_over_bg.png (it already says "IT FOUND YOU" and "press R").
+## A small panel at the bottom shows the reason, time and deaths, plus Restart / Title.
+## R restarts: main.gd handles that key, here and during play.
 
-@onready var _reason: Label = $Center/Box/Reason
-@onready var _stats: Label = $Center/Box/Stats
-@onready var _restart: Button = $Center/Box/Buttons/Restart
-@onready var _title: Button = $Center/Box/Buttons/Title
+@onready var _stats: Label = $Screen/Panel/Row/Stats
+@onready var _restart: Button = $Screen/Panel/Row/Restart
+@onready var _title: Button = $Screen/Panel/Row/Title
 
 
 func _ready() -> void:
@@ -18,7 +19,7 @@ func _ready() -> void:
 func _on_game_over(won: bool, reason: String) -> void:
 	if won:
 		return  # win_screen.gd handles that
-	_reason.text = reason
-	_stats.text = "Time %s    Total deaths %d" % [GameManager.play_time_text(), GameManager.total_deaths]
+	_stats.text = "%s    Time %s    Deaths %d" % [
+		reason, GameManager.play_time_text(), GameManager.total_deaths]
 	visible = true
 	_restart.grab_focus()  # so Enter works without the mouse

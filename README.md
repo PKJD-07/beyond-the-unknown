@@ -1,9 +1,9 @@
-# The Unknown Entity
+# Beyond the Unknown
 
 PixelForge 2026 · Theme: **THE UNKNOWN** · DSATM, Bengaluru
 
 You are trapped in an abandoned research station with a monster that hunts you room by room.
-Collect **3 power cells** to unlock the exit and escape. Every cell makes the monster faster.
+Collect **3 power cells** to unlock the Escape Pod and get out. Every cell makes the monster faster.
 
 - **Checkpoints:** entering a room saves your checkpoint. If the monster catches you, you
   respawn there. Get caught **3 times in the same room** and it's game over.
@@ -27,7 +27,9 @@ Door colours: dark brown = ready · black with a red edge = open · grey = cooli
 | WASD / arrows | Move |
 | E | Drop through the trap door you're standing on |
 | Q | Open a nearby trap door as a lure |
-| R | Restart |
+| Esc | Pause |
+| R | Restart (also on the game over screen) |
+| Any key | Play again (on the win screen) |
 
 ## Team and ownership
 | Role | Owns |

@@ -5,13 +5,16 @@ extends CharacterBody2D
 ## On death it plays the die animation first, then jumps to the checkpoint.
 ## Every jump goes to the nearest free spot, so we never land inside a prop.
 
-var _dying := false             # die animation playing: no moving, teleport waits
+const BEAM_TURN := 0.2  # how fast the beam turns to the new direction (0..1 per frame)
+
+var _dying := false            # die animation playing: no moving, teleport waits
 var _pending_target := Vector2.ZERO  # where to jump next
 var _has_pending := false       # a jump is waiting (false on game over: stay down)
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
+@onready var _beam: PointLight2D = $Beam  # long oval of light ahead of us
 
 
 func _ready() -> void:
@@ -52,6 +55,8 @@ func _update_animation(direction: Vector2) -> void:
 		_sprite.play("idle")
 	else:
 		_sprite.play("run")
+		# Turn the beam smoothly toward where we walk. When still it keeps the last direction.
+		_beam.rotation = lerp_angle(_beam.rotation, direction.angle(), BEAM_TURN)
 	if direction.x < 0.0:
 		_sprite.flip_h = true
 	elif direction.x > 0.0:

@@ -53,6 +53,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 `CELLS_TO_EXIT = 3`, `DEATHS_TO_LOSE = 3`, `CREATURE_SPEED_PER_CELL = 15.0`,
 `LOST_TRACK_SECONDS = 4.0`, `LURE_OPEN_SECONDS = 5.0`, `CREATURE_GONE_SECONDS = 6.0`,
 `CREATURE_RETURN_WAIT_SECONDS = 3.0`, `DOOR_COOLDOWN_SECONDS = 12.0`, `RISKY_DOOR_RATIO = 4` (1 in 4, at least 1).
+Debug: `DEMO_MODE = true` enables debug keys (F8). Set it to false before submitting.
 Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/main.tscn"`.
 
 ## Groups
@@ -107,7 +108,7 @@ Sprite2D `Look` swaps texture by state; textures are constants at the top of the
 - Q within 48 px of a READY door: OPEN for `LURE_OPEN_SECONDS`, then COOLDOWN.
 - OPEN + monster touches it: `creature_fell()`, COOLDOWN. OPEN + player walks on: drop, COOLDOWN.
 - COOLDOWN lasts `DOOR_COOLDOWN_SECONDS`, then READY.
-- `player_on()`, `player_near()`, `hint_text()` are used by the HUD. `hint_text()`: READY "[E] Drop   [Q] Lure",
+- `player_on()`, `player_near()`, `hint_text()` are used by the HUD. `hint_text()`: READY "[E] Drop   [Q] Lure" (the HUD shows key images instead),
   COOLDOWN "Cooling down... n" (whole seconds left), OPEN "" (no hint).
 
 ## Creature states (`creature.gd`)
@@ -127,15 +128,27 @@ REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends a
 
 ## Inputs
 `move_up/down/left/right` (WASD + arrows), `interact` (E: use door), `lure` (Q: open door), `pause` (Esc).
+Raw keys in main.gd: R restarts; F8 toggles the darkness (only if `GameManager.DEMO_MODE` and `OS.is_debug_build()`, so never in a release export).
+
+## Lighting (phase F3)
+- `main.tscn/Darkness` (CanvasModulate) darkens the world. Its colour comes from `main.gd`'s
+  `@export darkness_strength` (0..1, default 0.75 = about 25 % brightness, a bit blue). HUD and screens are
+  CanvasLayers, so they are not darkened.
+- Player: `Flashlight` PointLight2D (soft circle, 220 px radius) + `Beam` PointLight2D (360x110 oval, offset 160 px
+  ahead), rotated toward the walk direction (`BEAM_TURN`), keeps the last direction when standing still.
+- Trap door `Glow` (green READY, red OPEN, orange COOLDOWN; colours are constants in trap_door.gd), power cell `Light`
+  (yellow), exit `Glow` (red locked, green unlocked), monster `Sprite/Eyes` (red). All are PointLight2Ds with radial
+  gradient textures.
 Menu buttons use Godot's built-in `ui_accept` (Enter/Space) on the focused button; each screen focuses its first button when shown.
+The win screen also takes any key as Play again (after 0.6 s, `KEY_DELAY_SECONDS` in win_screen.gd).
 
 ## Scenes
 | Scene | Script | Purpose |
 |---|---|---|
-| `scenes/title.tscn` | `title.gd` | **Main scene.** Title, subtitle, story, Start / Quit, controls line. Calls `AudioHooks.ensure_music()` |
+| `scenes/title.tscn` | `title.gd` | **Main scene.** Background title_bg.png (logo in the image), Start / Quit under the logo, controls + goal text. Calls `AudioHooks.ensure_music()` |
 | `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD, GameOverScreen, WinScreen, PauseMenu. R restarts |
-| `scenes/game_over_screen.tscn` | `game_over_screen.gd` | CanvasLayer 15, hidden until `game_over(false)`: "LOST TO THE UNKNOWN", reason, time, total deaths, Restart / Title |
-| `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: "YOU ESCAPED", time, total deaths, cells, Play again / Title |
+| `scenes/game_over_screen.tscn` | `game_over_screen.gd` | CanvasLayer 15, hidden until `game_over(false)`: background game_over_bg.png ("IT FOUND YOU", press R). Bottom panel: reason, time, total deaths, Restart / Title. R restarts (main.gd) |
+| `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: background win_bg.png ("YOU ESCAPED!"). Bottom panel: time, total deaths, cells, Play again / Title. Any key = Play again |
 | `scenes/pause_menu.tscn` | `pause_menu.gd` | CanvasLayer 20, process_mode Always. Esc sets `get_tree().paused` (not after game over): Resume / Restart / Title |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |
 | `scenes/creature.tscn` | `creature.gd` | Nav chase, kills on touch, lost-track and fell-in states. `Growl` AudioStreamPlayer2D (loop, max_distance 600, SFX bus), stopped while GONE |
@@ -143,13 +156,15 @@ Menu buttons use Godot's built-in `ui_accept` (Enter/Space) on the focused butto
 | `scenes/trap_door.tscn` | `trap_door.gd` | 64x62 Area2D + 64x64 Sprite2D `Look`: E drop, Q lure, cooldown, texture per state. One per room in main.tscn |
 | `scenes/power_cell.tscn` | `power_cell.gd` | 20x20 Area2D, `Look` = radial yellow `Glow` + `Sprite` (power_cell.png), pulses. Player touch: `collect_cell()`, pop, free |
 | `scenes/exit_door.tscn` | `exit_door.gd` | 96x48 Area2D on the escape pod hatch (-817, 260). Sprite2D `Look`: exit_locked.png, then exit_unlocked.png + pulse. Win on enter |
-| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (deaths in this room, used = full, unused = faded), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door). Centre: messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash (0.15 s in, 0.6 s out) |
+| (in main.tscn) | `hud.gd` | CanvasLayer 10 built in code, every text on a dark 55 % panel. Top-left: cell icon + "n/3", 3 skulls (deaths in this room, used = full, unused = faded), room name. Top-right: timer mm:ss. Bottom centre: door hint (only near a door): READY = key_e.png "Drop" key_q.png "Lure", COOLDOWN = `hint_text()`. Centre: messages queued one at a time, 2 s each (0.3 fade in, 1.4 hold, 0.3 fade out), at most 2 waiting. Drop fade, death flash (0.15 s in, 0.6 s out) |
 
-HUD icons: `CELL_ICON` = `art/objects/power_cell.png`, `SKULL_ICON` = `art/ui/skull.png` (16x16 placeholder; overwrite the
-file to swap). Icons are drawn at `ICON_SIZE` (24 px) whatever the image size. Font: Godot default (no pixel font in `fonts/`).
+HUD icons: `CELL_ICON` = `art/objects/power_cell.png`, `SKULL_ICON` = `art/ui/skull.png`, `KEY_E_ICON` / `KEY_Q_ICON` =
+`art/ui/key_e.png` / `key_q.png` (door hint, `KEY_ICON_SIZE` 28 px). Cell and skull icons are drawn at `ICON_SIZE` (24 px) whatever the image size. Font: Godot default (no pixel font in `fonts/`).
 
-Screen art: every screen scene has one `TextureRect` named `Background` (empty, stretch "keep aspect covered").
-Set its texture to swap in art. Behind it: `Placeholder` (title, solid colour) or `Dim` (overlays, black).
+Screen art: every screen scene has one `TextureRect` named `Background` (stretch "keep aspect covered"). Title, game over and
+win use `art/ui/title_bg.png`, `game_over_bg.png`, `win_bg.png`; pause has none yet. Behind it: `Placeholder` (title, solid colour) or `Dim` (overlays, black).
+Theme: `scenes/ui_theme.tres` (buttons dark with a red border, PanelContainer dark with a thin red border), set on the title root, the pause menu `Center` and the
+`Screen` Control of the game over and win screens.
 | (autoload) | `audio_hooks.gd` | All sounds: music, footsteps, heartbeat, one-shots on GameManager signals (see Audio) |
 
 ## Audio (`audio_hooks.gd`, autoload `AudioHooks`)

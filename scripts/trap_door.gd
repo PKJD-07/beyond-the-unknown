@@ -14,10 +14,15 @@ const READY_TEXTURE := preload("res://art/objects/trapdoor_ready.png")        # 
 const OPEN_TEXTURE := preload("res://art/objects/trapdoor_open.png")          # red light, pit
 const COOLDOWN_TEXTURE := preload("res://art/objects/trapdoor_cooldown.png")  # orange light, lock
 const NEAR_DISTANCE := 48.0  # Q works and the hint shows within this many px
+# Glow colour per state, so doors are visible in the dark.
+const READY_GLOW := Color(0.3, 1.0, 0.4)     # green
+const OPEN_GLOW := Color(1.0, 0.2, 0.15)     # red
+const COOLDOWN_GLOW := Color(1.0, 0.55, 0.1) # orange
 
 var state := State.READY
 
 @onready var _look: Sprite2D = $Look  # the door picture, centred on the Area2D
+@onready var _glow: PointLight2D = $Glow  # small light on the floor around the door
 @onready var _timer: Timer = $Timer   # ends OPEN and COOLDOWN
 
 
@@ -125,7 +130,10 @@ func _set_state(new_state: State) -> void:
 func _update_look() -> void:
 	if state == State.READY:
 		_look.texture = READY_TEXTURE
+		_glow.color = READY_GLOW
 	elif state == State.OPEN:
 		_look.texture = OPEN_TEXTURE
+		_glow.color = OPEN_GLOW
 	else:
 		_look.texture = COOLDOWN_TEXTURE
+		_glow.color = COOLDOWN_GLOW

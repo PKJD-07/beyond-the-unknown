@@ -1,4 +1,4 @@
-# The Unknown Entity (Godot 4.7.2, GDScript)
+# Beyond the Unknown (Godot 4.7.2, GDScript)
 
 2D top-down game for PixelForge 2026 (theme: THE UNKNOWN). 30-hour build, deadline Fri 13:00.
 Chase-and-escape: the player is trapped in a station with a monster and must collect

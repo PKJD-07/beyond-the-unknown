@@ -1,13 +1,10 @@
 extends CharacterBody2D
-## The creature. Chases the player and starts an encounter on touch.
-## After each encounter it jumps to a far spawn point and rests for a moment.
+## The monster. Chases the player and kills on touch.
+## After the player respawns it jumps to a spawn outside the player's room
+## and waits a moment before chasing again.
 ## Needs: player in group "player", Marker2Ds in group "creature_spawn".
 ## Uses the level's NavigationRegion2D to path around walls. With no
 ## navigation in the level, it falls back to walking straight at the player.
-
-@export var base_speed := 70.0       # speed on night 1 (player walks at 250)
-@export var speed_per_night := 15.0  # added each new night
-@export var pause_seconds := 3.0     # rest time after an encounter
 
 var _paused := false
 
@@ -18,16 +15,16 @@ var _paused := false
 
 
 func _ready() -> void:
-	_pause_timer.wait_time = pause_seconds
+	add_to_group("creature")  # rooms find us by this group
 	_pause_timer.timeout.connect(_on_pause_timeout)
 	_repath_timer.timeout.connect(_update_target)
 	_touch.body_entered.connect(_on_touch_body_entered)
-	EncounterManager.encounter_finished.connect(_on_encounter_finished)
+	GameManager.player_respawned.connect(_on_player_respawned)
 
 
 func _physics_process(_delta: float) -> void:
-	# Stand still while paused, during an encounter, or after the game ends.
-	if _paused or EncounterManager.in_encounter or EncounterManager.is_over:
+	# Stand still while paused or after the game ends.
+	if _paused or GameManager.is_over:
 		velocity = Vector2.ZERO
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node2D
@@ -55,23 +52,24 @@ func _has_navigation() -> bool:
 	return not NavigationServer2D.map_get_regions(_agent.get_navigation_map()).is_empty()
 
 
-## Gets faster every night.
+## Speed bonus per power cell is added in Phase D.
 func current_speed() -> float:
-	return base_speed + (EncounterManager.night - 1) * speed_per_night
+	return GameManager.CREATURE_BASE_SPEED
 
 
 func _on_touch_body_entered(body: Node2D) -> void:
-	if _paused:
+	if _paused or GameManager.is_over:
 		return
 	if body.is_in_group("player"):
-		EncounterManager.start_encounter()
+		GameManager.kill_player()
 
 
-func _on_encounter_finished(_entry: Dictionary) -> void:
+## The player went back to a checkpoint: jump away and rest for a moment.
+func _on_player_respawned(_position: Vector2) -> void:
 	_teleport_away()
 	_paused = true
 	modulate.a = 0.4  # faded = resting, harmless
-	_pause_timer.start()
+	_pause_timer.start(GameManager.RESPAWN_WAIT_SECONDS)
 
 
 func _on_pause_timeout() -> void:
@@ -82,27 +80,19 @@ func _on_pause_timeout() -> void:
 		_on_touch_body_entered(body)
 
 
-## Jump to a random spawn point, but never the one nearest the player.
+## Jump to a random spawn point that is NOT in the player's room.
 func _teleport_away() -> void:
 	var spawns := get_tree().get_nodes_in_group("creature_spawn")
 	if spawns.is_empty():
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node2D
-	var choices: Array[Node] = spawns.duplicate()
-	if player != null and spawns.size() > 1:
-		choices.erase(_nearest_to(spawns, player.global_position))
+	var room := GameManager.current_room
+	var choices: Array[Node] = []
+	for spawn in spawns:
+		var marker := spawn as Node2D
+		if room == null or not room.contains_point(marker.global_position):
+			choices.append(marker)
+	if choices.is_empty():
+		choices = spawns  # every spawn is in this room: any will do
 	var target := choices.pick_random() as Node2D
 	global_position = target.global_position
 	_update_target()  # old path started at the old spot, so make a new one
-
-
-func _nearest_to(spawns: Array[Node], point: Vector2) -> Node2D:
-	var nearest: Node2D = null
-	var best_distance := INF
-	for spawn in spawns:
-		var marker := spawn as Node2D
-		var distance := marker.global_position.distance_to(point)
-		if distance < best_distance:
-			best_distance = distance
-			nearest = marker
-	return nearest

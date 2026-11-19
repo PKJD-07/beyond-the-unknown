@@ -4,7 +4,8 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/creature.tscn" id="3_creature"]
 [ext_resource type="PackedScene" path="res://scenes/exit_door.tscn" id="4_exit"]
-[ext_resource type="Script" path="res://scripts/encounter_screen.gd" id="5_screen"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/room.tscn" id="6_room"]
 
 [sub_resource type="NavigationPolygon" id="NavigationPolygon_jyhfs"]
 vertices = PackedVector2Array(182, -448, 182, -184, 22, -184, -182, -448, 22, -132, 182, -132, 182, -22, 234, -22, 234, -132, 598, -132, 598, 132, 234, 132, 234, 22, 182, 22, -22, -132, 182, 132, 22, 132, -182, -22, 22, 184, 182, 184, 182, 448, -182, 448, -182, 184, -22, 184, -22, 132, -182, 132, -182, 22, -234, 22, -234, 132, -598, 132, -598, -132, -234, -132, -234, -22, -182, -132, -22, -184, -182, -184)
@@ -476,6 +477,34 @@ offset_bottom = 8.0
 mouse_filter = 2
 color = Color(0.36, 0.38, 0.44, 1)
 
+[node name="Rooms" type="Node2D" parent="."]
+
+[node name="Hub" parent="Rooms" instance=ExtResource("6_room")]
+
+[node name="North" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(0, -316)
+
+[node name="Checkpoint" parent="Rooms/North" index="1"]
+position = Vector2(-120, 0)
+
+[node name="South" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(0, 316)
+
+[node name="Checkpoint" parent="Rooms/South" index="1"]
+position = Vector2(-120, 0)
+
+[node name="East" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(416, 0)
+
+[node name="Checkpoint" parent="Rooms/East" index="1"]
+position = Vector2(0, -80)
+
+[node name="West" parent="Rooms" instance=ExtResource("6_room")]
+position = Vector2(-416, 0)
+
+[node name="Checkpoint" parent="Rooms/West" index="1"]
+position = Vector2(0, -80)
+
 [node name="Spawns" type="Node2D" parent="." unique_id=400126073]
 
 [node name="SpawnHub" type="Marker2D" parent="Spawns" unique_id=807472797 groups=["creature_spawn"]]
@@ -508,5 +537,5 @@ limit_top = -482
 limit_right = 632
 limit_bottom = 482
 
-[node name="EncounterScreen" type="CanvasLayer" parent="."]
-script = ExtResource("5_screen")
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")

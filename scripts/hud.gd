@@ -26,6 +26,7 @@ func _ready() -> void:
 	GameManager.player_dropped.connect(_on_player_dropped)
 	GameManager.creature_gone.connect(_on_creature_gone)
 	GameManager.cells_changed.connect(_on_cells_changed)
+	GameManager.exit_unlocked.connect(_on_exit_unlocked)
 	GameManager.game_over.connect(_on_game_over)
 	_refresh_status()
 
@@ -143,12 +144,26 @@ func _fade_black() -> void:
 	tween.tween_property(_fade, "modulate:a", 0.0, FADE_OUT_SECONDS)
 
 
-func _on_cells_changed(_collected: int, _needed: int) -> void:
+func _on_cells_changed(collected: int, needed: int) -> void:
 	_refresh_status()
+	if collected > 0:  # 0 = new game, nothing picked up
+		_show_message("Cell %d/%d. It's getting faster." % [collected, needed])
+
+
+## Comes right after the last cell's message, so it replaces it.
+func _on_exit_unlocked() -> void:
+	_show_message("The exit is powered. RUN.")
 
 
 func _on_game_over(won: bool, reason: String) -> void:
 	_message.visible = false
 	_end_title.text = "YOU ESCAPED" if won else "GAME OVER"
-	_end_text.text = "%s\n\nPress R to restart" % reason
+	_end_text.text = "%s\n\nTime: %s    Deaths: %d\n\nPress R to restart" % [
+		reason, _time_text(GameManager.play_time_seconds()), GameManager.total_deaths]
 	_end_panel.visible = true
+
+
+## 75 seconds -> "01:15" (minutes:seconds).
+func _time_text(seconds: int) -> String:
+	var minutes := floori(seconds / 60.0)
+	return "%02d:%02d" % [minutes, seconds % 60]

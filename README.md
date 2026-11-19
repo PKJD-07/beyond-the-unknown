@@ -32,10 +32,10 @@ Door colours: dark brown = ready · black with a red edge = open · grey = cooli
 ## Team and ownership
 | Role | Owns |
 |---|---|
-| Dev 1 | Player, rooms, doors, creature in the map, menus, scene flow, `project.godot`, web export |
-| Dev 2 | `scripts/creature_brain.gd`, `scripts/encounter_manager.gd`, encounter UI logic, balance |
-| Art + UI | `art/`, `fonts/`, UI theme and layouts |
-| Design + Audio | `audio/`, `docs/`, story text, credits |
+| Dev 2 | All code and scenes |
+| Dev 1 | Web export, testing, level layout |
+| Art | `art/` and UI art |
+| Design | `audio/`, story, design note, pitch |
 
 See `docs/CONTRACT.md` for the architecture (GameManager API, groups, scenes).
 

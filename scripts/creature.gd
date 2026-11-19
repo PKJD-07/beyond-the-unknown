@@ -73,9 +73,9 @@ func _has_navigation() -> bool:
 	return not NavigationServer2D.map_get_regions(_agent.get_navigation_map()).is_empty()
 
 
-## Speed bonus per power cell is added in Phase D.
+## Base speed, plus CREATURE_SPEED_PER_CELL for every power cell collected.
 func current_speed() -> float:
-	return GameManager.CREATURE_BASE_SPEED
+	return GameManager.CREATURE_BASE_SPEED + GameManager.creature_speed_bonus()
 
 
 func _on_touch_body_entered(body: Node2D) -> void:

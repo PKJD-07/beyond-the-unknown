@@ -16,7 +16,7 @@ signal game_over(won: bool, reason: String)
 # ---- Balance numbers ----
 const PLAYER_SPEED := 150.0
 const CREATURE_BASE_SPEED := 70.0
-const SPEED_PER_CELL := 15.0         # monster gets faster per cell (Phase D)
+const CREATURE_SPEED_PER_CELL := 15.0  # monster gets faster per cell collected
 const CELLS_TO_EXIT := 3
 const DEATHS_TO_LOSE := 3            # deaths in the SAME room
 const RESPAWN_WAIT_SECONDS := 3.0    # monster waits after the player respawns
@@ -35,6 +35,9 @@ var current_room: Node = null      # room the player is in
 var creature_room: Node = null     # room the monster is in
 var deaths_by_room := {}           # room name (String) -> deaths (int)
 var risky_doors: Array[Node] = []  # trap doors that drop you into the monster's room
+var total_deaths := 0              # all deaths this run (for the win screen)
+var start_msec := 0                # clock time when the run started
+var end_msec := 0                  # clock time when the run ended (0 = still playing)
 
 
 func _ready() -> void:
@@ -49,6 +52,9 @@ func start_new_game() -> void:
 	current_room = null
 	creature_room = null
 	deaths_by_room.clear()
+	total_deaths = 0
+	start_msec = Time.get_ticks_msec()
+	end_msec = 0
 	risky_doors.clear()  # new ones are picked by pick_risky_doors() once the scene loads
 	cells_changed.emit(cells, CELLS_TO_EXIT)
 
@@ -88,6 +94,7 @@ func kill_player() -> void:
 	var room_name := current_room_name()
 	var deaths: int = deaths_by_room.get(room_name, 0) + 1
 	deaths_by_room[room_name] = deaths
+	total_deaths += 1
 	player_died.emit(deaths)
 	if deaths >= DEATHS_TO_LOSE:
 		_end(false, "It caught you %d times in %s." % [deaths, room_name])
@@ -106,7 +113,8 @@ func current_room_name() -> String:
 	return current_room.name
 
 
-## power_cell.gd calls this (Phase D).
+## power_cell.gd calls this when the player touches a cell.
+## Cells are never given back on death; only start_new_game resets them.
 func collect_cell() -> void:
 	if is_over:
 		return
@@ -126,9 +134,15 @@ func player_escaped() -> void:
 		_end(true, "You escaped. You never found out what it was.")
 
 
-## How much faster the monster is than its base speed (wired in Phase D).
+## How much faster the monster is than its base speed.
 func creature_speed_bonus() -> float:
-	return cells * SPEED_PER_CELL
+	return cells * CREATURE_SPEED_PER_CELL
+
+
+## Seconds since the run started. Stops counting when the game ends.
+func play_time_seconds() -> int:
+	var now := end_msec if is_over else Time.get_ticks_msec()
+	return floori((now - start_msec) / 1000.0)  # whole seconds
 
 
 ## trap_door.gd calls this when the player drops through a door (E, or walking onto an open one).
@@ -167,4 +181,5 @@ func _random_other_room() -> Node:
 
 func _end(won: bool, reason: String) -> void:
 	is_over = true
+	end_msec = Time.get_ticks_msec()  # freeze the clock
 	game_over.emit(won, reason)

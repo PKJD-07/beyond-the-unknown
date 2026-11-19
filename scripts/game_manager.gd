@@ -40,7 +40,7 @@ const CREATURE_SEPARATION_PUSH := 0.6  # how strong that push is (1 = as strong 
 const CREATURE_SPAWN_APART := 200.0  # monsters never pick a spawn this close to another monster
 
 # ---- Debug ----
-const DEMO_MODE := true  # debug keys (F8 darkness off). Set false before submitting.
+const DEMO_MODE := true  # debug keys (F7 all cells, F8 darkness off). Set false before submitting.
 
 # ---- Level ----
 const CORRIDOR_ROOM_NAME := "Main Corridor"  # checkpoint here is in front of the doorway used

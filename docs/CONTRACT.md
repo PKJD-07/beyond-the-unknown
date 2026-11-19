@@ -61,7 +61,7 @@ Scenes only call its functions and listen to its signals. It has no visuals.
 `TUTORIAL_DELAY_SECONDS = 1.0`, `CELL_HINT_SECONDS = 3.0`,
 `SECOND_CREATURE_AT_CELLS = 2`, `SECOND_CREATURE_SPEED_FACTOR = 0.9`, `SECOND_CREATURE_WAIT_SECONDS = 3.0`,
 `CREATURE_SEPARATION_DISTANCE = 64.0`, `CREATURE_SEPARATION_PUSH = 0.6`, `CREATURE_SPAWN_APART = 200.0`.
-Debug: `DEMO_MODE = true` enables debug keys (F8). Set it to false before submitting.
+Debug: `DEMO_MODE = true` enables debug keys (F7, F8). Set it to false before submitting.
 Scenes: `TITLE_SCENE = "res://scenes/title.tscn"`, `MAIN_SCENE = "res://scenes/main.tscn"`.
 
 ## Groups
@@ -142,7 +142,7 @@ REST: `idle` at 3 fps, faded. CATCH: `roar`. `emerge` for 0.4 s when REST ends a
 
 ## Inputs
 `move_up/down/left/right` (WASD + arrows), `interact` (E: use door), `lure` (Q: open door), `pause` (Esc).
-Raw keys in main.gd: R restarts; F8 toggles the darkness (only if `GameManager.DEMO_MODE` and `OS.is_debug_build()`, so never in a release export).
+Raw keys in main.gd: R restarts; F7 gives all power cells via `collect_cell()` (exit unlocks, second monster wakes); F8 toggles the darkness (both only if `GameManager.DEMO_MODE` and `OS.is_debug_build()`, so never in a release export).
 
 ## Lighting (phase F3)
 - `main.tscn/Darkness` (CanvasModulate) darkens the world. Its colour comes from `main.gd`'s
@@ -162,7 +162,7 @@ The win screen also takes any key as Play again (after 0.6 s, `KEY_DELAY_SECONDS
 | `scenes/title.tscn` | `title.gd` | **Main scene.** Background title_bg.png (logo in the image), Start / Quit under the logo, controls + goal text. Calls `AudioHooks.ensure_music()` |
 | `scenes/main.tscn` | `main.gd` | Deck 04 (see Level layout): floors, room names, navigation (walls, props), rooms, doors, cells, exit, HUD, GameOverScreen, WinScreen, PauseMenu. R restarts |
 | `scenes/game_over_screen.tscn` | `game_over_screen.gd` | CanvasLayer 15, hidden until `game_over(false)`: background game_over_bg.png ("IT FOUND YOU", press R). Bottom panel: reason, time, total deaths, Restart / Title. R restarts (main.gd) |
-| `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: background win_bg.png ("YOU ESCAPED!"). Bottom panel: time, total deaths, cells, Play again / Title. Any key = Play again |
+| `scenes/win_screen.tscn` | `win_screen.gd` | CanvasLayer 15, hidden until `game_over(true)`: background win_bg.png ("YOU ESCAPED!"). Bottom panel below the subtitle (from y 632): time, total deaths, cells, Play again / Title, then a "Press any key to play again" line. Any key = Play again |
 | `scenes/pause_menu.tscn` | `pause_menu.gd` | CanvasLayer 20, process_mode Always. Esc sets `get_tree().paused` (not after game over, not while `tutorial_open`): Resume / Restart / Title |
 | (in main.tscn) `Tutorial` | `tutorial.gd` | CanvasLayer 25, process_mode Always, built in code, ui_theme.tres. First run only (`is_first_run()`). `TUTORIAL_DELAY_SECONDS` after the scene starts (SceneTreeTimer that stops while paused), if not `tutorial_seen`: pause, panel "TRAP DOORS" with key_e / key_q rows, "Got it" (Enter, Esc also close), unpause. Closes on `player_died` / `game_over`. First power cell inside the camera view and not `cell_hint_seen`: top-centre hint "Power cell - collect all 3 to power the Escape Pod." for `CELL_HINT_SECONDS`, no pause |
 | `scenes/player.tscn` | `player.gd` | Top-down movement, camera, AnimatedSprite2D `Sprite` (idle/run, flip_h left). On `player_died` plays `die` frozen, then teleports to the respawn/drop target |

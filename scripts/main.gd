@@ -52,11 +52,28 @@ func _darkness_color() -> Color:
 
 
 ## R restarts (start_run resets GameManager, then reloads this scene).
-## F8 toggles the darkness, only in demo mode and only in a debug build.
+## F7 gives all power cells, F8 toggles the darkness. Both only in demo mode
+## and only in a debug build.
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
+	var debug_keys := GameManager.DEMO_MODE and OS.is_debug_build()
 	if event.keycode == KEY_R:
 		GameManager.start_run()
-	elif event.keycode == KEY_F8 and GameManager.DEMO_MODE and OS.is_debug_build():
+	elif event.keycode == KEY_F7 and debug_keys:
+		_give_all_cells()
+	elif event.keycode == KEY_F8 and debug_keys:
 		_darkness.visible = not _darkness.visible  # a hidden CanvasModulate has no effect
+
+
+## Debug: collect every cell still in the level, as if the player touched it.
+## collect_cell() sends the same signals (HUD, second monster, exit unlock).
+func _give_all_cells() -> void:
+	for node in get_tree().get_nodes_in_group("power_cell"):
+		var cell := node as PowerCell
+		if not cell.is_taken() and GameManager.cells < GameManager.CELLS_TO_EXIT:
+			GameManager.collect_cell()
+			cell.queue_free()  # gone from the level and the minimap
+	# In case the level has fewer cells than needed.
+	while GameManager.cells < GameManager.CELLS_TO_EXIT and not GameManager.is_over:
+		GameManager.collect_cell()

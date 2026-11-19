@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## Win screen, in main.tscn. Hidden until GameManager says we escaped.
-## Background = art/ui/win_bg.png (it already says "YOU ESCAPED!" and "press any key").
-## A small panel at the bottom shows time, deaths and cells, plus Play again / Title.
+## Background = art/ui/win_bg.png (it says "YOU ESCAPED!" and a subtitle ending at y ~610).
+## A small panel below the subtitle (from y 632) shows time, deaths and cells,
+## Play again / Title, and a "Press any key to play again" line.
 ## Any key (Enter too) = Play again. The mouse can still click Title.
 
 ## Keys are ignored for this long after the screen opens, so a movement key
@@ -10,9 +11,9 @@ const KEY_DELAY_SECONDS := 0.6
 
 var _keys_ready := false
 
-@onready var _stats: Label = $Screen/Panel/Row/Stats
-@onready var _play_again: Button = $Screen/Panel/Row/PlayAgain
-@onready var _title: Button = $Screen/Panel/Row/Title
+@onready var _stats: Label = $Screen/Panel/Box/Row/Stats
+@onready var _play_again: Button = $Screen/Panel/Box/Row/PlayAgain
+@onready var _title: Button = $Screen/Panel/Box/Row/Title
 
 
 func _ready() -> void:
